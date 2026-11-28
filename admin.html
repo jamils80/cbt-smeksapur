@@ -255,6 +255,19 @@
       margin-top: 8px;
     }
 
+    .chip-kelas-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
     /* --- GAYA KARTU PREVIEW SOAL SIAP UJIAN --- */
     .preview-list-container {
       display: flex;
@@ -387,7 +400,7 @@
     .status-butir-salah { background: #fee2e2; color: #b91c1c; padding: 3px 10px; border-radius: 14px; font-size: 11px; font-weight: 800; }
     .status-butir-uraian { background: #fef3c7; color: #b45309; padding: 3px 10px; border-radius: 14px; font-size: 11px; font-weight: 800; }
 
-    /* ATURAN KHUSUS SAAT PRINT (HANYA CETAK LEMBAR HASIL UJIAN) */
+    /* ATURAN KHUSUS SAAT PRINT */
     @media print {
       body * { visibility: hidden; }
       #area-cetak-hasil, #area-cetak-hasil * { visibility: visible; }
@@ -478,7 +491,7 @@
           <option value="MENGERJAKAN">MENGERJAKAN</option>
           <option value="SELESAI">SELESAI</option>
         </select>
-        <input type="text" id="cariSiswa" placeholder="Cari Nama / User ID..." style="max-width:240px;" onkeyup="renderTabelSesi()">
+        <input type="text" id="cariSiswa" placeholder="Cari Nama / User ID / Kelas..." style="max-width:240px;" onkeyup="renderTabelSesi()">
         <button class="btn btn-success" onclick="eksporNilaiCSV()">📥 Download Rekap Nilai (Excel)</button>
       </div>
 
@@ -502,18 +515,29 @@
       </div>
     </div>
 
-    <!-- TAB 2: JADWAL & TOKEN (KHUSUS ADMIN) -->
+    <!-- TAB 2: JADWAL & TOKEN (KHUSUS ADMIN - MULTI KELAS) -->
     <div id="tab-jadwal" class="tab-content khusus-admin">
       <h3 style="margin-top:0;">Tambah / Edit Jadwal Mata Pelajaran</h3>
       <div class="form-grid">
         <input type="hidden" id="editBarisMapel">
         <div class="form-group">
           <label>Kode Mapel (Unik, tanpa spasi)</label>
-          <input type="text" id="inKodeMapel" placeholder="Contoh: MTK-12">
+          <input type="text" id="inKodeMapel" placeholder="Contoh: KK-XI-TKJ">
         </div>
         <div class="form-group">
           <label>Nama Mata Pelajaran</label>
-          <input type="text" id="inNamaMapel" placeholder="Contoh: Matematika Wajib">
+          <input type="text" id="inNamaMapel" placeholder="Contoh: Konsentrasi Keahlian TKJ">
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Target Kelas Peserta Ujian (Bisa > 1 Kelas) *</label>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <input type="text" id="inTambahSatuKelas" list="datalist-kelas-tersedia" placeholder="Ketik kelas lalu klik + (misal: XI-TKJ-1)" style="text-transform:uppercase;" onkeyup="if(event.key==='Enter'){event.preventDefault(); tambahChipKelas();}">
+            <datalist id="datalist-kelas-tersedia"></datalist>
+            <button type="button" class="btn btn-primary" onclick="tambahChipKelas()">+ Kelas</button>
+            <button type="button" class="btn btn-secondary" onclick="setSemuaKelas()">Semua Kelas</button>
+          </div>
+          <div id="wadah-chip-kelas" style="display:flex; flex-wrap:wrap; gap:6px; min-height:36px; padding:6px; background:white; border:1px solid #cbd5e1; border-radius:8px;"></div>
+          <input type="hidden" id="inTargetKelasMapel">
         </div>
         <div class="form-group">
           <label>Waktu Mulai (Tanggal & Jam)</label>
@@ -537,7 +561,7 @@
           </div>
         </div>
         <div class="form-group">
-          <label>Status</label>
+          <label>Status Jadwal</label>
           <select id="inStatusMapel">
             <option value="AKTIF">AKTIF</option>
             <option value="NONAKTIF">NONAKTIF</option>
@@ -555,6 +579,7 @@
             <tr>
               <th>Kode</th>
               <th>Nama Mata Pelajaran</th>
+              <th>Target Kelas</th>
               <th>Waktu Mulai</th>
               <th>Waktu Selesai</th>
               <th>Token</th>
@@ -568,15 +593,21 @@
       </div>
     </div>
 
-    <!-- TAB 3: INPUT / UPLOAD SOAL (EXCEL, MANUAL, GEMINI AI) -->
+    <!-- TAB 3: INPUT / UPLOAD SOAL (FILTER KELAS & MAPEL) -->
     <div id="tab-upload" class="tab-content akses-guru">
       <div class="form-grid" style="margin-bottom:14px;">
         <div class="form-group">
-          <label>1. Pilih Mata Pelajaran Tujuan</label>
+          <label>1. Filter Kelas</label>
+          <select id="filterKelasUploadSoal" onchange="isiDropdownMapel()">
+            <option value="">-- Semua Kelas --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>2. Pilih Mata Pelajaran & Kelas Tujuan</label>
           <select id="uploadTargetMapel"></select>
         </div>
         <div class="form-group">
-          <label>2. Mode Penyimpanan ke Bank Soal</label>
+          <label>3. Mode Penyimpanan ke Bank Soal</label>
           <select id="modeTimpaSoal">
             <option value="false">Tambahkan di bawah soal yang sudah ada</option>
             <option value="true">Timpa / Ganti seluruh soal lama di mapel ini</option>
@@ -646,9 +677,9 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                   <label id="lbl-man-a" style="margin:0;">Opsi A</label>
                   <div style="display:flex; gap:4px;">
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Gambar Google Drive" onclick="sisipMediaManual('IMG', 'manOpsiA')">🖼️</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Audio Google Drive" onclick="sisipMediaManual('AUDIO', 'manOpsiA')">🔊</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Video Google Drive" onclick="sisipMediaManual('VIDEO', 'manOpsiA')">🎬</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('IMG', 'manOpsiA')">🖼️</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('AUDIO', 'manOpsiA')">🔊</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('VIDEO', 'manOpsiA')">🎬</button>
                   </div>
                 </div>
                 <input type="text" id="manOpsiA" placeholder="Isi opsi A atau sisipkan media">
@@ -658,9 +689,9 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                   <label id="lbl-man-b" style="margin:0;">Opsi B</label>
                   <div style="display:flex; gap:4px;">
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Gambar Google Drive" onclick="sisipMediaManual('IMG', 'manOpsiB')">🖼️</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Audio Google Drive" onclick="sisipMediaManual('AUDIO', 'manOpsiB')">🔊</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Video Google Drive" onclick="sisipMediaManual('VIDEO', 'manOpsiB')">🎬</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('IMG', 'manOpsiB')">🖼️</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('AUDIO', 'manOpsiB')">🔊</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('VIDEO', 'manOpsiB')">🎬</button>
                   </div>
                 </div>
                 <input type="text" id="manOpsiB" placeholder="Isi opsi B atau sisipkan media">
@@ -670,9 +701,9 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                   <label id="lbl-man-c" style="margin:0;">Opsi C</label>
                   <div style="display:flex; gap:4px;">
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Gambar Google Drive" onclick="sisipMediaManual('IMG', 'manOpsiC')">🖼️</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Audio Google Drive" onclick="sisipMediaManual('AUDIO', 'manOpsiC')">🔊</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Video Google Drive" onclick="sisipMediaManual('VIDEO', 'manOpsiC')">🎬</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('IMG', 'manOpsiC')">🖼️</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('AUDIO', 'manOpsiC')">🔊</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('VIDEO', 'manOpsiC')">🎬</button>
                   </div>
                 </div>
                 <input type="text" id="manOpsiC" placeholder="Isi opsi C atau sisipkan media">
@@ -682,9 +713,9 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                   <label style="margin:0;">Opsi D</label>
                   <div style="display:flex; gap:4px;">
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Gambar Google Drive" onclick="sisipMediaManual('IMG', 'manOpsiD')">🖼️</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Audio Google Drive" onclick="sisipMediaManual('AUDIO', 'manOpsiD')">🔊</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Video Google Drive" onclick="sisipMediaManual('VIDEO', 'manOpsiD')">🎬</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('IMG', 'manOpsiD')">🖼️</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('AUDIO', 'manOpsiD')">🔊</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('VIDEO', 'manOpsiD')">🎬</button>
                   </div>
                 </div>
                 <input type="text" id="manOpsiD" placeholder="Isi opsi D atau sisipkan media">
@@ -694,9 +725,9 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                   <label style="margin:0;">Opsi E</label>
                   <div style="display:flex; gap:4px;">
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Gambar Google Drive" onclick="sisipMediaManual('IMG', 'manOpsiE')">🖼️</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Audio Google Drive" onclick="sisipMediaManual('AUDIO', 'manOpsiE')">🔊</button>
-                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" title="Sisipkan Video Google Drive" onclick="sisipMediaManual('VIDEO', 'manOpsiE')">🎬</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('IMG', 'manOpsiE')">🖼️</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('AUDIO', 'manOpsiE')">🔊</button>
+                    <button type="button" class="btn btn-secondary" style="padding:3px 7px; font-size:11px;" onclick="sisipMediaManual('VIDEO', 'manOpsiE')">🎬</button>
                   </div>
                 </div>
                 <input type="text" id="manOpsiE" placeholder="Isi opsi E atau sisipkan media">
@@ -750,10 +781,10 @@
       </div>
     </div>
 
-    <!-- TAB 4: CEK BANK SOAL (ADMIN & GURU) -->
+    <!-- TAB 4: CEK BANK SOAL -->
     <div id="tab-cek-soal" class="tab-content akses-guru">
       <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;">
-        <select id="cekTargetMapel" style="max-width:340px;"></select>
+        <select id="cekTargetMapel" style="max-width:420px;"></select>
         <button class="btn btn-primary" onclick="muatSoalMapel()">🔍 Tampilkan Preview Bank Soal</button>
       </div>
 
@@ -764,7 +795,7 @@
       </div>
     </div>
 
-    <!-- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (ADMIN & GURU) -->
+    <!-- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA -->
     <div id="tab-hasil-siswa" class="tab-content akses-guru">
       <div class="form-grid no-print" style="margin-bottom:14px;">
         <div class="form-group">
@@ -806,7 +837,7 @@
       </div>
     </div>
 
-    <!-- TAB BARU: KELOLA PESERTA UJIAN (KHUSUS ADMIN) -->
+    <!-- TAB KELOLA PESERTA UJIAN (DENGAN INPUT KELAS) -->
     <div id="tab-peserta" class="tab-content khusus-admin">
       <div class="sub-mode-bar">
         <button type="button" class="btn-submode active" id="btn-peserta-manual" onclick="pilihModePeserta('manual')">
@@ -829,6 +860,10 @@
             <div class="form-group">
               <label>Nama Lengkap Peserta *</label>
               <input type="text" id="inPesertaNama" placeholder="Contoh: Ahmad Fauzi">
+            </div>
+            <div class="form-group">
+              <label>Kelas *</label>
+              <input type="text" id="inPesertaKelas" list="datalist-kelas-tersedia" placeholder="Contoh: XI-TKJ-1" style="text-transform:uppercase;">
             </div>
             <div class="form-group">
               <label>Password (6 Digit Angka Acak)</label>
@@ -854,7 +889,7 @@
         <div style="background:#eff6ff; border:1.5px solid #bfdbfe; padding:18px; border-radius:12px; margin-bottom:18px;">
           <h4 style="margin:0 0 8px 0; color:#1e3a8a;">Import Peserta Ujian dari Excel / CSV</h4>
           <p style="margin:0 0 12px 0; font-size:13px; color:#334155; line-height:1.5;">
-            1. Unduh template Excel peserta di bawah. Kolom wajib: <code>UserID</code> dan <code>Nama</code> (kolom <code>Status</code> opsional, default <code>AKTIF</code>).<br>
+            1. Unduh template Excel peserta di bawah. Kolom wajib: <code>UserID</code>, <code>Nama</code>, dan <code>Kelas</code> (kolom <code>Status</code> opsional, default <code>AKTIF</code>).<br>
             2. Sistem otomatis membuatkan <b>Password 6 digit angka acak</b> untuk setiap peserta baru yang diunggah.
           </p>
           <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
@@ -862,7 +897,6 @@
             <input type="file" id="filePesertaExcel" accept=".xlsx,.xls,.csv" onchange="bacaFileExcelPeserta(event)" style="max-width:340px; background:white;">
           </div>
 
-          <!-- PREVIEW HASIL BACA EXCEL PESERTA -->
           <div id="box-preview-peserta-excel" style="display:none; margin-top:16px; background:white; border:1.5px solid #93c5fd; border-radius:10px; padding:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
               <h4 id="judul-preview-peserta" style="margin:0; color:#1e3a8a;"></h4>
@@ -879,6 +913,7 @@
                     <th>UserID</th>
                     <th>Password (6 Digit Auto)</th>
                     <th>Nama Peserta</th>
+                    <th>Kelas</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -893,7 +928,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
         <h3 style="margin:0;">Daftar Peserta Ujian (<span id="jumlah-peserta-terdaftar">0</span>)</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="text" id="cariDataPeserta" placeholder="Cari UserID / Nama Peserta..." style="max-width:250px;" onkeyup="renderTabelKelolaPeserta()">
+          <input type="text" id="cariDataPeserta" placeholder="Cari UserID / Nama / Kelas..." style="max-width:260px;" onkeyup="renderTabelKelolaPeserta()">
           <button type="button" class="btn btn-primary" onclick="muatDaftarPeserta()">↻ Muat Ulang</button>
         </div>
       </div>
@@ -906,19 +941,20 @@
               <th>UserID</th>
               <th>Password (6 Digit)</th>
               <th>Nama Peserta</th>
+              <th>Kelas</th>
               <th>Status</th>
               <th>Pelanggaran</th>
               <th style="width:165px;">Aksi</th>
             </tr>
           </thead>
           <tbody id="tbody-kelola-peserta">
-            <tr><td colspan="7" style="text-align:center; color:#64748b;">Klik tab Kelola Peserta atau Muat Ulang untuk menampilkan data.</td></tr>
+            <tr><td colspan="8" style="text-align:center; color:#64748b;">Klik tab Kelola Peserta atau Muat Ulang untuk menampilkan data.</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <!-- TAB 6: KELOLA AKUN GURU & ADMIN (KHUSUS ADMIN) -->
+    <!-- TAB 6: KELOLA AKUN GURU & ADMIN -->
     <div id="tab-akun" class="tab-content khusus-admin">
       <h3 style="margin-top:0;">Tambah Akun Guru / Proktor Baru</h3>
       <div class="form-grid">
@@ -980,6 +1016,7 @@
     let daftarAkunGlobal = [];
     let daftarPesertaGlobal = [];
     let pesertaExcelSiapImport = [];
+    let daftarChipKelasAktif = [];
     let jumlahSoalGlobal = {};
     let soalHasilParse = [];
     let detailHasilAktif = null;
@@ -1088,6 +1125,7 @@
       document.getElementById("inMulaiTgl").value = hariIni;
       document.getElementById("inSelesaiTgl").value = hariIni;
       isiPasswordAcakManual();
+      renderChipKelas();
     });
 
     async function panggilGAS(payload) {
@@ -1170,6 +1208,7 @@
         }
         terapkanHakAksesUI(res.user);
 
+        perbaruiDatalistKelas();
         isiDropdownMapel();
         muatOpsiSiswaHasil();
         if (roleAktif === 'ADMIN') {
@@ -1254,20 +1293,58 @@
       if (btn) btn.classList.add('active');
     }
 
+    function perbaruiDatalistKelas() {
+      const setKelas = new Set();
+      daftarPesertaGlobal.forEach(p => { if (p.kelas) setKelas.add(String(p.kelas).toUpperCase().trim()); });
+      dataMapelGlobal.forEach(m => {
+        String(m.targetKelas || "").split(",").forEach(k => {
+          const bersih = k.trim().toUpperCase();
+          if (bersih && bersih !== "SEMUA") setKelas.add(bersih);
+        });
+      });
+
+      const arrKelas = Array.from(setKelas).sort();
+      const dl = document.getElementById("datalist-kelas-tersedia");
+      if (dl) {
+        dl.innerHTML = arrKelas.map(k => `<option value="${k}">`).join('');
+      }
+
+      const filterKelasEl = document.getElementById("filterKelasUploadSoal");
+      if (filterKelasEl) {
+        const lama = filterKelasEl.value;
+        filterKelasEl.innerHTML = `<option value="">-- Semua Kelas --</option>` +
+          arrKelas.map(k => `<option value="${k}">${k}</option>`).join('');
+        filterKelasEl.value = lama;
+      }
+    }
+
     function isiDropdownMapel() {
-      const opsiGuru = dataMapelGlobal.map(m =>
-        `<option value="${m.kode}">${m.kode} - ${m.nama} (${jumlahSoalGlobal[m.kode] || 0} soal)</option>`
+      const filterKelasEl = document.getElementById("filterKelasUploadSoal");
+      const kelasDipilih = filterKelasEl ? filterKelasEl.value.toUpperCase() : "";
+
+      const mapelTersaring = dataMapelGlobal.filter(m => {
+        if (!kelasDipilih) return true;
+        const daftarK = String(m.targetKelas || "SEMUA").toUpperCase().split(",").map(x => x.trim());
+        return daftarK.includes(kelasDipilih) || daftarK.includes("SEMUA");
+      });
+
+      const opsiUpload = mapelTersaring.map(m =>
+        `<option value="${m.kode}">${m.kode} - ${m.nama} [Kelas: ${m.targetKelas || 'SEMUA'}] (${jumlahSoalGlobal[m.kode] || 0} soal)</option>`
       ).join('');
 
-      document.getElementById("uploadTargetMapel").innerHTML = opsiGuru;
-      document.getElementById("cekTargetMapel").innerHTML = opsiGuru;
-      document.getElementById("hasilTargetMapel").innerHTML = opsiGuru;
+      const opsiSemua = dataMapelGlobal.map(m =>
+        `<option value="${m.kode}">${m.kode} - ${m.nama} [Kelas: ${m.targetKelas || 'SEMUA'}] (${jumlahSoalGlobal[m.kode] || 0} soal)</option>`
+      ).join('');
+
+      document.getElementById("uploadTargetMapel").innerHTML = opsiUpload || `<option value="">-- Tidak ada jadwal mapel untuk kelas ${kelasDipilih} --</option>`;
+      document.getElementById("cekTargetMapel").innerHTML = opsiSemua;
+      document.getElementById("hasilTargetMapel").innerHTML = opsiSemua;
 
       if (roleAktif === 'ADMIN') {
         const filterEl = document.getElementById("filterMapel");
         const valFilterLama = filterEl.value;
         filterEl.innerHTML = `<option value="">-- Semua Mata Pelajaran --</option>` +
-          dataMapelGlobal.map(m => `<option value="${m.kode}">${m.kode} - ${m.nama}</option>`).join('');
+          dataMapelGlobal.map(m => `<option value="${m.kode}">${m.kode} - ${m.nama} [${m.targetKelas || 'SEMUA'}]</option>`).join('');
         filterEl.value = valFilterLama;
       }
     }
@@ -1287,7 +1364,7 @@
         if (s.status === 'SELESAI') cSelesai++;
 
         if (fStatus && s.status !== fStatus) return false;
-        if (qCari && !s.nama.toLowerCase().includes(qCari) && !s.userId.toLowerCase().includes(qCari)) return false;
+        if (qCari && !s.nama.toLowerCase().includes(qCari) && !s.userId.toLowerCase().includes(qCari) && !String(s.kelas).toLowerCase().includes(qCari)) return false;
         return true;
       });
 
@@ -1351,7 +1428,55 @@
       link.click();
     }
 
-    // --- TAB 2: JADWAL & TOKEN ---
+    // --- TAB 2: JADWAL & TOKEN (MULTI KELAS CHIP) ---
+    function renderChipKelas() {
+      const wadah = document.getElementById("wadah-chip-kelas");
+      const hiddenInput = document.getElementById("inTargetKelasMapel");
+      if (!wadah || !hiddenInput) return;
+
+      hiddenInput.value = daftarChipKelasAktif.join(", ");
+
+      if (daftarChipKelasAktif.length === 0) {
+        wadah.innerHTML = `<span style="color:#94a3b8; font-size:12px; padding:4px;">Belum ada kelas dipilih (ketik nama kelas di atas lalu klik <b>+ Kelas</b>, atau klik <b>Semua Kelas</b>)</span>`;
+        return;
+      }
+
+      wadah.innerHTML = daftarChipKelasAktif.map((kls, idx) => `
+        <span class="chip-kelas-tag">
+          ${kls}
+          <button type="button" onclick="hapusChipKelas(${idx})" style="border:none; background:none; color:#dc2626; font-weight:900; cursor:pointer; padding:0; font-size:14px;">&times;</button>
+        </span>
+      `).join('');
+    }
+
+    function tambahChipKelas() {
+      const input = document.getElementById("inTambahSatuKelas");
+      const nilai = input.value.trim().toUpperCase();
+      if (!nilai) return;
+
+      if (nilai === "SEMUA") {
+        daftarChipKelasAktif = ["SEMUA"];
+      } else {
+        daftarChipKelasAktif = daftarChipKelasAktif.filter(k => k !== "SEMUA");
+        nilai.split(",").map(x => x.trim()).filter(Boolean).forEach(kls => {
+          if (!daftarChipKelasAktif.includes(kls)) daftarChipKelasAktif.push(kls);
+        });
+      }
+
+      input.value = "";
+      renderChipKelas();
+    }
+
+    function setSemuaKelas() {
+      daftarChipKelasAktif = ["SEMUA"];
+      renderChipKelas();
+    }
+
+    function hapusChipKelas(idx) {
+      daftarChipKelasAktif.splice(idx, 1);
+      renderChipKelas();
+    }
+
     function acakToken() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let token = "";
@@ -1365,11 +1490,12 @@
         <tr>
           <td><b>${m.kode}</b></td>
           <td>${m.nama}</td>
+          <td><span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:6px; font-weight:700; display:inline-block;">${m.targetKelas || 'SEMUA'}</span></td>
           <td>${m.mulai}</td>
           <td>${m.selesai}</td>
           <td><span style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:6px; font-weight:bold;">${m.token}</span></td>
           <td><b>${jumlahSoalGlobal[m.kode] || 0}</b> soal</td>
-          <td>${m.status}</td>
+          <td><span class="badge ${m.status === 'AKTIF' ? 'bg-selesai' : 'bg-terkunci'}">${m.status}</span></td>
           <td>
             <button class="btn btn-warning" style="padding:6px 10px; font-size:11px;" onclick="isiFormEditMapel(${idx})">✏️ Edit</button>
           </td>
@@ -1382,6 +1508,12 @@
       document.getElementById("editBarisMapel").value = m.baris;
       document.getElementById("inKodeMapel").value = m.kode;
       document.getElementById("inNamaMapel").value = m.nama;
+
+      daftarChipKelasAktif = String(m.targetKelas || "SEMUA")
+        .split(",")
+        .map(k => k.trim().toUpperCase())
+        .filter(Boolean);
+      renderChipKelas();
 
       const [mTgl, mJam] = String(m.mulai || '').split(' ');
       document.getElementById("inMulaiTgl").value = mTgl || '';
@@ -1400,6 +1532,9 @@
       document.getElementById("editBarisMapel").value = "";
       document.getElementById("inKodeMapel").value = "";
       document.getElementById("inNamaMapel").value = "";
+      document.getElementById("inTambahSatuKelas").value = "";
+      daftarChipKelasAktif = [];
+      renderChipKelas();
       document.getElementById("inMulaiTgl").value = hariIni;
       document.getElementById("inMulaiJam").value = "07:30";
       document.getElementById("inSelesaiTgl").value = hariIni;
@@ -1409,6 +1544,10 @@
     }
 
     async function simpanJadwalMapel() {
+      // Jika admin mengetik kelas di kotak input tapi belum sempat klik "+ Kelas", otomatis tambahkan
+      const sisaKetikanKelas = document.getElementById("inTambahSatuKelas").value.trim();
+      if (sisaKetikanKelas) tambahChipKelas();
+
       const mTgl = document.getElementById("inMulaiTgl").value;
       const mJam = document.getElementById("inMulaiJam").value;
       const sTgl = document.getElementById("inSelesaiTgl").value;
@@ -1419,14 +1558,15 @@
         baris: document.getElementById("editBarisMapel").value ? Number(document.getElementById("editBarisMapel").value) : null,
         kode: document.getElementById("inKodeMapel").value.trim(),
         nama: document.getElementById("inNamaMapel").value.trim(),
+        targetKelas: daftarChipKelasAktif.join(", "),
         mulai: (mTgl && mJam) ? `${mTgl} ${mJam}` : "",
         selesai: (sTgl && sJam) ? `${sTgl} ${sJam}` : "",
         token: document.getElementById("inTokenMapel").value.trim().toUpperCase(),
         status: document.getElementById("inStatusMapel").value
       };
 
-      if (!payload.kode || !payload.nama || !payload.mulai || !payload.selesai || !payload.token) {
-        return Swal.fire('Data Kurang', 'Semua kolom jadwal (tanggal, jam) dan token wajib diisi!', 'warning');
+      if (!payload.kode || !payload.nama || !payload.targetKelas || !payload.mulai || !payload.selesai || !payload.token) {
+        return Swal.fire('Data Kurang', 'Kode, Nama Mapel, Target Kelas, Jadwal, dan Token wajib diisi!', 'warning');
       }
       if (new Date(payload.selesai) <= new Date(payload.mulai)) {
         return Swal.fire('Jadwal Tidak Valid', 'Waktu Selesai harus lebih akhir daripada Waktu Mulai!', 'warning');
@@ -1573,7 +1713,7 @@
         </div>`;
     }
 
-    // --- TAB 3: INPUT / UPLOAD SOAL (EXCEL, MANUAL, GEMINI AI) ---
+    // --- TAB 3: INPUT / UPLOAD SOAL ---
     function pilihModeInputSoal(mode) {
       document.getElementById("panel-input-excel").style.display = (mode === 'excel') ? 'block' : 'none';
       document.getElementById("panel-input-manual").style.display = (mode === 'manual') ? 'block' : 'none';
@@ -1694,7 +1834,7 @@
         html: `
           <div style="text-align:left; font-size:13px;">
             <div style="background:#eff6ff; padding:8px 12px; border-radius:6px; margin-bottom:10px; color:#1e3a8a;">
-              Mata Pelajaran Tujuan: <b>${teksMapel}</b>
+              Mata Pelajaran & Kelas Tujuan: <b>${teksMapel}</b>
             </div>
 
             <label style="font-weight:bold;">1. Detail Tujuan Pembelajaran / Ringkasan Materi *</label>
@@ -1836,9 +1976,7 @@
         [1, "PG", "Ibu kota Provinsi Jawa Timur adalah...", "Malang", "Kediri", "Surabaya", "Madiun", "Blitar", "C"],
         [2, "PGK", "Manakah perangkat keras input komputer? (Pilih lebih dari 1)", "Keyboard", "Monitor", "Mouse", "Printer", "Scanner", "A,C,E"],
         [3, "BS", "Tentukan Benar atau Salah pernyataan berikut:", "Kabel UTP digunakan untuk jaringan LAN", "IPv4 terdiri dari 64 bit", "Router menghubungkan dua jaringan berbeda", "", "", "B,S,B"],
-        [4, "URAIAN", "Jelaskan fungsi utama DHCP Server dalam jaringan komputer!", "", "", "", "", "", "Memberikan alamat IP secara otomatis kepada perangkat klien"],
-        [5, "PG", "Perhatikan gambar topologi berikut! [IMG:https://drive.google.com/file/d/GANTI_ID_GAMBAR_SOAL/view?usp=sharing] Perangkat yang berada di tengah adalah...", "Hub", "Switch", "Router", "Access Point", "Modem", "B"],
-        [6, "PG", "Dengarkan audio percakapan berikut! [AUDIO:https://drive.google.com/file/d/GANTI_ID_FILE_MP3/view?usp=sharing] Di manakah percakapan tersebut terjadi?", "Perpustakaan", "Kantin Sekolah", "Laboratorium Komputer", "Ruang Guru", "Bengkel Otomotif", "C"]
+        [4, "URAIAN", "Jelaskan fungsi utama DHCP Server dalam jaringan komputer!", "", "", "", "", "", "Memberikan alamat IP secara otomatis kepada perangkat klien"]
       ];
 
       const ws = XLSX.utils.aoa_to_sheet(dataContoh);
@@ -2049,625 +2187,4 @@
           const isCocokBS = pernyataanList.every((_, i) => (arrKunciBS[i] || '') === (arrJawabBS[i] || ''));
           if (isCocokBS) {
             jmlBenar++;
-            statusBadge = `<span class="status-butir-benar">✔ BENAR</span>`;
-            statusTeks = 'BENAR';
-          } else {
-            jmlSalah++;
-            statusBadge = `<span class="status-butir-salah">✖ SALAH</span>`;
-            statusTeks = 'SALAH';
-          }
-
-          const rowsBS = pernyataanList.map((teksP, i) => {
-            const k = arrKunciBS[i] || '-';
-            const j = arrJawabBS[i] || '-';
-            const sama = (k === j);
-            return `
-              <tr>
-                <td>${formatMediaPreview(teksP)}</td>
-                <td style="text-align:center; font-weight:bold; color:${sama ? '#16a34a' : '#dc2626'};">${j}</td>
-                <td style="text-align:center; font-weight:bold; color:#1e3a8a;">${k}</td>
-              </tr>`;
-          }).join('');
-
-          kontenOpsiHTML = `
-            <table style="width:100%; border-collapse:collapse; margin-top:8px; font-size:13px;">
-              <thead>
-                <tr>
-                  <th style="background:#f1f5f9;">Pernyataan</th>
-                  <th style="background:#f1f5f9; text-align:center; width:110px;">Jawaban Siswa</th>
-                  <th style="background:#f1f5f9; text-align:center; width:110px;">Kunci</th>
-                </tr>
-              </thead>
-              <tbody>${rowsBS}</tbody>
-            </table>`;
-        }
-        else if (tipe === 'URAIAN') {
-          jmlUraian++;
-          statusBadge = `<span class="status-butir-uraian">📝 URAIAN</span>`;
-          statusTeks = 'URAIAN';
-          kontenOpsiHTML = `
-            <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px 12px; border-radius:8px; margin-top:8px; font-size:13.5px;">
-              <b>Jawaban Siswa:</b><br>${jwbSiswaRaw ? formatMediaPreview(jwbSiswaRaw) : '<i style="color:#94a3b8;">(Tidak dijawab)</i>'}
-            </div>
-            <div style="background:#f0fdf4; border:1px solid #86efac; padding:10px 12px; border-radius:8px; margin-top:6px; font-size:13.5px; color:#14532d;">
-              <b>Pedoman / Kunci Jawaban:</b><br>${formatMediaPreview(s.kunci)}
-            </div>`;
-        }
-
-        rincianEkspor.push({
-          No: s.no || (idx + 1),
-          Tipe: tipe,
-          Pertanyaan: String(s.tanya || '').replace(/<[^>]*>/g, ''),
-          JawabanSiswa: jwbSiswaRaw || '(Kosong)',
-          KunciJawaban: kunciAsli,
-          Status: statusTeks
-        });
-
-        return `
-          <div class="kartu-preview-soal terpilih">
-            <div class="header-kartu-preview">
-              <span style="font-weight:800; font-size:14px; color:#0f172a;">Soal No. ${s.no || (idx + 1)} (${tipe})</span>
-              ${statusBadge}
-            </div>
-            <div class="teks-tanya-preview"><b>${s.no || (idx + 1)}.</b> ${formatMediaPreview(s.tanya)}</div>
-            ${kontenOpsiHTML}
-          </div>`;
-      }).join('');
-
-      detailHasilAktif.rincianEkspor = rincianEkspor;
-      detailHasilAktif.statistik = { jmlBenar, jmlSalah, jmlUraian };
-
-      ringkasanEl.innerHTML = `
-        <div style="font-size:13.5px; line-height:1.6;">
-          <div><b>Nama Peserta:</b> ${p.nama} (<code>${p.userId}</code>) — <b>Kelas:</b> ${p.kelas}</div>
-          <div><b>Mata Pelajaran:</b> ${p.kodeMapel} — ${infoMapel ? infoMapel.nama : ''}</div>
-          <div style="margin-top:4px;">
-            <span class="status-butir-benar">Benar: ${jmlBenar}</span>
-            <span class="status-butir-salah" style="margin-left:6px;">Salah: ${jmlSalah}</span>
-            ${jmlUraian > 0 ? `<span class="status-butir-uraian" style="margin-left:6px;">Uraian: ${jmlUraian}</span>` : ''}
-            <span style="margin-left:10px; color:#475569; font-size:12px;">Status: <b>${p.status}</b></span>
-          </div>
-        </div>
-        <div class="skor-lingkaran">
-          <span>Skor Akhir</span>
-          <b>${p.skor}</b>
-        </div>
-      `;
-
-      daftarEl.innerHTML = htmlButir;
-      wadahUtama.style.display = "block";
-    }
-
-    function cetakHasilUjianSiswa() {
-      if (!detailHasilAktif) return;
-      window.print();
-    }
-
-    function downloadExcelHasilSiswa() {
-      if (!detailHasilAktif) return;
-      const p = detailHasilAktif.peserta;
-      const stat = detailHasilAktif.statistik;
-
-      const headerInfo = [
-        ["LAPORAN HASIL & ANALISIS JAWABAN UJIAN - SMK NEGERI 1 PURWOASRI"],
-        ["User ID", p.userId, "Mata Pelajaran", p.kodeMapel],
-        ["Nama Peserta", p.nama, "Skor Akhir", p.skor],
-        ["Kelas", p.kelas, "Benar / Salah", `${stat.jmlBenar} Benar / ${stat.jmlSalah} Salah`],
-        [],
-        ["No", "Tipe Soal", "Pertanyaan", "Jawaban Siswa", "Kunci Jawaban", "Status Koreksi"]
-      ];
-
-      const barisData = detailHasilAktif.rincianEkspor.map(r => [
-        r.No, r.Tipe, r.Pertanyaan, r.JawabanSiswa, r.KunciJawaban, r.Status
-      ]);
-
-      const ws = XLSX.utils.aoa_to_sheet([...headerInfo, ...barisData]);
-      ws['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 55 }, { wch: 24 }, { wch: 24 }, { wch: 16 }];
-
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Hasil_Siswa");
-      XLSX.writeFile(wb, `Hasil_${p.kodeMapel}_${p.userId}_${p.nama.replace(/\s+/g, '_')}.xlsx`);
-    }
-
-    async function simpanHasilKeGoogleDrive() {
-      if (!detailHasilAktif) return;
-      const p = detailHasilAktif.peserta;
-      const areaHtml = document.getElementById("area-cetak-hasil").innerHTML;
-
-      const dokumenLengkap = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta charset="UTF-8">
-          <style>
-            body { font-family: Arial, sans-serif; font-size: 12px; color: #0f172a; padding: 16px; }
-            .box-identitas-hasil { border: 1px solid #93c5fd; background: #eff6ff; padding: 12px; border-radius: 8px; margin-bottom: 14px; display: flex; justify-content: space-between; }
-            .skor-lingkaran { background: #16a34a; color: white; padding: 8px 16px; border-radius: 8px; text-align: center; }
-            .kartu-preview-soal { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 10px; page-break-inside: avoid; }
-            .header-kartu-preview { border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 8px; font-weight: bold; }
-            .opsi-preview-item { padding: 6px 10px; margin: 4px 0; border: 1px solid #e2e8f0; border-radius: 6px; }
-            .status-butir-benar { color: #15803d; font-weight: bold; }
-            .status-butir-salah { color: #b91c1c; font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-            th, td { border: 1px solid #cbd5e1; padding: 6px; }
-            img { max-width: 240px; max-height: 160px; }
-          </style>
-        </head>
-        <body>${areaHtml}</body>
-        </html>`;
-
-      Swal.fire({
-        title: 'Menyimpan PDF ke Google Drive...',
-        text: 'Mohon tunggu sebentar',
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading()
-      });
-
-      try {
-        const res = await panggilGAS({
-          aksi: 'PORTAL_SIMPAN_DRIVE_HASIL',
-          judulFile: `Hasil_${p.kodeMapel}_${p.userId}_${p.nama}`,
-          htmlKonten: dokumenLengkap
-        });
-
-        if (res.status === 'success') {
-          Swal.fire({
-            icon: 'success',
-            title: 'Tersimpan di Google Drive!',
-            html: `${res.pesan}<br><br><a href="${res.urlFile}" target="_blank" style="display:inline-block; padding:9px 16px; background:#2563eb; color:white; border-radius:8px; text-decoration:none; font-weight:bold;">📄 Buka File PDF di Drive</a>`
-          });
-        } else {
-          Swal.fire('Gagal', res.pesan || 'Gagal menyimpan ke Google Drive.', 'error');
-        }
-      } catch (err) {
-        Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
-      }
-    }
-
-    // --- TAB BARU: KELOLA PESERTA UJIAN (MANUAL, EXCEL, GENERATE 6 DIGIT, EDIT, HAPUS) ---
-    function generatePassword6Digit() {
-      return Math.floor(100000 + Math.random() * 900000).toString();
-    }
-
-    function isiPasswordAcakManual() {
-      const el = document.getElementById("inPesertaPass");
-      if (el) el.value = generatePassword6Digit();
-    }
-
-    function pilihModePeserta(mode) {
-      document.getElementById("panel-peserta-manual").style.display = (mode === 'manual') ? 'block' : 'none';
-      document.getElementById("panel-peserta-excel").style.display = (mode === 'excel') ? 'block' : 'none';
-      document.getElementById("btn-peserta-manual").classList.toggle('active', mode === 'manual');
-      document.getElementById("btn-peserta-excel").classList.toggle('active', mode === 'excel');
-      if (mode === 'manual') isiPasswordAcakManual();
-    }
-
-    async function muatDaftarPeserta() {
-      const tbody = document.getElementById("tbody-kelola-peserta");
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px;">⏳ Memuat data dari sheet Peserta...</td></tr>`;
-
-      try {
-        const res = await panggilGAS({ aksi: 'ADMIN_GET_PESERTA' });
-        if (res.status !== 'success') {
-          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626;">Gagal memuat data: ${res.pesan || 'Error'}</td></tr>`;
-          return;
-        }
-        daftarPesertaGlobal = res.peserta || [];
-        document.getElementById("jumlah-peserta-terdaftar").innerText = daftarPesertaGlobal.length;
-        renderTabelKelolaPeserta();
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626;">Gagal terhubung ke server GAS.</td></tr>`;
-      }
-    }
-
-    function renderTabelKelolaPeserta() {
-      const q = document.getElementById("cariDataPeserta").value.toLowerCase();
-      const filtered = daftarPesertaGlobal.filter(p =>
-        String(p.userId).toLowerCase().includes(q) ||
-        String(p.nama).toLowerCase().includes(q)
-      );
-
-      const tbody = document.getElementById("tbody-kelola-peserta");
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:18px;">Tidak ada data peserta yang sesuai.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map((p, idx) => {
-        const isAktif = String(p.status).toUpperCase() === 'AKTIF';
-        const badgeCls = isAktif ? 'bg-selesai' : 'bg-terkunci';
-        return `
-          <tr>
-            <td>${idx + 1}</td>
-            <td><b>${p.userId}</b></td>
-            <td><code style="background:#e2e8f0; padding:3px 8px; border-radius:6px; font-weight:800; font-size:13.5px; color:#0f172a;">${p.password}</code></td>
-            <td>${p.nama}</td>
-            <td><span class="badge ${badgeCls}">${p.status}</span></td>
-            <td>${p.pelanggaran || '-'}</td>
-            <td style="white-space:nowrap;">
-              <button type="button" class="btn btn-warning" style="padding:6px 10px; font-size:11px;" onclick="editPesertaUjian(${p.baris})">✏️ Edit</button>
-              <button type="button" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="hapusPesertaUjian(${p.baris}, '${String(p.nama).replace(/'/g, "\\'")}')">🗑️ Hapus</button>
-            </td>
-          </tr>`;
-      }).join('');
-    }
-
-    async function simpanPesertaManual() {
-      const userId = document.getElementById("inPesertaUserId").value.trim();
-      const nama = document.getElementById("inPesertaNama").value.trim();
-      let password = document.getElementById("inPesertaPass").value.trim();
-      const status = document.getElementById("inPesertaStatus").value;
-
-      if (!userId || !nama) {
-        return Swal.fire('Data Kurang', 'UserID dan Nama Peserta wajib diisi!', 'warning');
-      }
-      if (!/^\d{6}$/.test(password)) {
-        password = generatePassword6Digit();
-      }
-
-      Swal.fire({ title: 'Menyimpan Peserta...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      try {
-        const res = await panggilGAS({
-          aksi: 'ADMIN_TAMBAH_PESERTA',
-          userId,
-          password,
-          nama,
-          status
-        });
-
-        if (res.status === 'success') {
-          document.getElementById("inPesertaUserId").value = "";
-          document.getElementById("inPesertaNama").value = "";
-          isiPasswordAcakManual();
-          await Swal.fire({
-            icon: 'success',
-            title: 'Peserta Berhasil Disimpan!',
-            html: `UserID: <b>${userId}</b><br>Nama: <b>${nama}</b><br>Password 6 Digit: <b style="font-size:18px; color:#2563eb;">${password}</b>`
-          });
-          muatDaftarPeserta();
-        } else {
-          Swal.fire('Gagal', res.pesan || 'UserID sudah terdaftar.', 'error');
-        }
-      } catch (err) {
-        Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
-      }
-    }
-
-    function downloadTemplatePesertaExcel() {
-      const contohData = [
-        ["UserID", "Nama", "Status"],
-        ["1001", "Ahmad Fauzi", "AKTIF"],
-        ["1002", "Siti Nurhaliza", "AKTIF"],
-        ["1003", "Budi Santoso", "AKTIF"]
-      ];
-      const ws = XLSX.utils.aoa_to_sheet(contohData);
-      ws['!cols'] = [{ wch: 16 }, { wch: 35 }, { wch: 14 }];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "TemplatePeserta");
-      XLSX.writeFile(wb, "Template_Peserta_SMKN1_Purwoasri.xlsx");
-    }
-
-    function bacaFileExcelPeserta(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const data = new Uint8Array(e.target.result);
-        const workbook = XLSX.read(data, { type: 'array' });
-        const sheetPertama = workbook.Sheets[workbook.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheetPertama, { defval: "" });
-
-        pesertaExcelSiapImport = rows.map(r => {
-          const rawPass = String(r.Password || r.password || r.PASSWORD || "").trim();
-          return {
-            userId: String(r.UserID || r.userid || r.USERID || r.ID || "").trim(),
-            nama: String(r.Nama || r.nama || r.NAMA || "").trim(),
-            status: String(r.Status || r.status || r.STATUS || "AKTIF").trim().toUpperCase(),
-            // Otomatis generate 6 digit angka acak jika kolom Password kosong
-            password: /^\d{6}$/.test(rawPass) ? rawPass : generatePassword6Digit()
-          };
-        }).filter(p => p.userId !== "" && p.nama !== "");
-
-        if (pesertaExcelSiapImport.length === 0) {
-          return Swal.fire('Data Kosong', 'Pastikan file Excel memiliki header kolom UserID dan Nama!', 'warning');
-        }
-
-        document.getElementById("judul-preview-peserta").innerText = `Preview Data Import (${pesertaExcelSiapImport.length} Peserta Siap Diunggah)`;
-        document.getElementById("tbody-preview-peserta-excel").innerHTML = pesertaExcelSiapImport.map((p, i) => `
-          <tr>
-            <td>${i + 1}</td>
-            <td><b>${p.userId}</b></td>
-            <td><code style="background:#e0f2fe; color:#0369a1; padding:2px 7px; border-radius:5px; font-weight:700;">${p.password}</code></td>
-            <td>${p.nama}</td>
-            <td>${p.status}</td>
-          </tr>
-        `).join('');
-        document.getElementById("box-preview-peserta-excel").style.display = "block";
-      };
-      reader.readAsArrayBuffer(file);
-    }
-
-    function batalUploadPesertaExcel() {
-      pesertaExcelSiapImport = [];
-      document.getElementById("filePesertaExcel").value = "";
-      document.getElementById("box-preview-peserta-excel").style.display = "none";
-    }
-
-    async function kirimBulkPesertaKeServer() {
-      if (pesertaExcelSiapImport.length === 0) return;
-
-      Swal.fire({
-        title: `Mengimport ${pesertaExcelSiapImport.length} Peserta...`,
-        text: 'Mohon tunggu sebentar',
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading()
-      });
-
-      try {
-        const res = await panggilGAS({
-          aksi: 'ADMIN_UPLOAD_PESERTA_BULK',
-          daftarPeserta: pesertaExcelSiapImport
-        });
-
-        if (res.status === 'success') {
-          batalUploadPesertaExcel();
-          await Swal.fire({
-            icon: 'success',
-            title: 'Import Peserta Selesai!',
-            html: res.pesan
-          });
-          muatDaftarPeserta();
-        } else {
-          Swal.fire('Gagal', res.pesan || 'Gagal mengimport data peserta.', 'error');
-        }
-      } catch (err) {
-        Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
-      }
-    }
-
-    async function editPesertaUjian(baris) {
-      const p = daftarPesertaGlobal.find(item => Number(item.baris) === Number(baris));
-      if (!p) return;
-
-      const { value: formValues } = await Swal.fire({
-        title: `✏️ Edit Peserta (${p.nama})`,
-        html: `
-          <div style="text-align:left; font-size:13px;">
-            <label style="font-weight:bold;">UserID / NIS</label>
-            <input id="edit-pst-userid" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${p.userId}">
-
-            <label style="font-weight:bold;">Password (6 Digit Angka)</label>
-            <div style="display:flex; gap:6px; margin:4px 0 10px 0;">
-              <input id="edit-pst-pass" class="swal2-input" maxlength="6" style="margin:0; flex:1; font-weight:bold; letter-spacing:2px;" value="${p.password}">
-              <button type="button" class="btn btn-warning" onclick="document.getElementById('edit-pst-pass').value = generatePassword6Digit()">🎲 Acak</button>
-            </div>
-
-            <label style="font-weight:bold;">Nama Lengkap Peserta</label>
-            <input id="edit-pst-nama" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${p.nama}">
-
-            <label style="font-weight:bold;">Status Akun</label>
-            <select id="edit-pst-status" style="margin:4px 0 4px 0; width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">
-              <option value="AKTIF" ${p.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
-              <option value="NONAKTIF" ${p.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option>
-              <option value="SELESAI" ${p.status === 'SELESAI' ? 'selected' : ''}>SELESAI</option>
-            </select>
-          </div>
-        `,
-        focusConfirm: false,
-        showCancelButton: true,
-        confirmButtonText: 'Simpan Perubahan',
-        cancelButtonText: 'Batal',
-        preConfirm: () => {
-          const userId = document.getElementById('edit-pst-userid').value.trim();
-          const password = document.getElementById('edit-pst-pass').value.trim();
-          const nama = document.getElementById('edit-pst-nama').value.trim();
-          const status = document.getElementById('edit-pst-status').value;
-
-          if (!userId || !password || !nama) {
-            Swal.showValidationMessage('UserID, Password, dan Nama wajib diisi!');
-            return false;
-          }
-          return { userId, password, nama, status };
-        }
-      });
-
-      if (formValues) {
-        Swal.fire({ title: 'Menyimpan Perubahan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        const res = await panggilGAS({
-          aksi: 'ADMIN_EDIT_PESERTA',
-          baris: p.baris,
-          ...formValues
-        });
-
-        if (res.status === 'success') {
-          Swal.fire('Berhasil', res.pesan, 'success');
-          muatDaftarPeserta();
-        } else {
-          Swal.fire('Gagal', res.pesan || 'Gagal memperbarui peserta.', 'error');
-        }
-      }
-    }
-
-    async function hapusPesertaUjian(baris, nama) {
-      const konfirm = await Swal.fire({
-        title: 'Hapus Peserta Ujian?',
-        html: `Peserta atas nama <b>${nama}</b> akan dihapus permanen dari sheet Peserta.<br>Tindakan ini tidak dapat dibatalkan.`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc2626',
-        confirmButtonText: 'Ya, Hapus Peserta',
-        cancelButtonText: 'Batal'
-      });
-
-      if (!konfirm.isConfirmed) return;
-
-      Swal.fire({ title: 'Menghapus Peserta...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const res = await panggilGAS({ aksi: 'ADMIN_HAPUS_PESERTA', baris });
-      if (res.status === 'success') {
-        Swal.fire('Terhapus', res.pesan, 'success');
-        muatDaftarPeserta();
-      } else {
-        Swal.fire('Gagal', res.pesan || 'Gagal menghapus peserta.', 'error');
-      }
-    }
-
-    // --- TAB 6: KELOLA AKUN ---
-    function renderTabelAkun() {
-      const tbody = document.getElementById("tbody-akun");
-      tbody.innerHTML = daftarAkunGlobal.map((a, idx) => {
-        const sedangDipakai = (a.username.toLowerCase() === portalUserTersimpan.toLowerCase());
-        const tombolHapus = sedangDipakai
-          ? `<span style="font-size:11px; color:#64748b; margin-left:6px;">(Sedang Login)</span>`
-          : `<button class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="hapusAkunPortal(${idx})">🗑️ Hapus</button>`;
-
-        const statusKey = a.geminiApiKey
-          ? `<span style="background:#f3e8ff; color:#6b21a8; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;">✔ Terpasang (${a.geminiApiKey.slice(0, 6)}...)</span>`
-          : `<span style="color:#94a3b8; font-size:12px;">Belum diisi</span>`;
-
-        return `
-          <tr>
-            <td><b>${a.username}</b></td>
-            <td>${a.nama}</td>
-            <td><span class="badge ${a.role === 'ADMIN' ? 'role-admin' : 'role-guru'}">${a.role}</span></td>
-            <td>${statusKey}</td>
-            <td><span class="badge ${a.status === 'AKTIF' ? 'bg-selesai' : 'bg-terkunci'}">${a.status}</span></td>
-            <td style="white-space:nowrap;">
-              <button class="btn btn-warning" style="padding:6px 10px; font-size:11px;" onclick="editAkunPortal(${idx})">✏️ Edit</button>
-              ${tombolHapus}
-            </td>
-          </tr>`;
-      }).join('');
-    }
-
-    async function tambahAkunPortal() {
-      const username = document.getElementById("newAkunUser").value.trim();
-      const password = document.getElementById("newAkunPass").value.trim();
-      const nama = document.getElementById("newAkunNama").value.trim();
-      const roleBaru = document.getElementById("newAkunRole").value;
-      const geminiApiKey = document.getElementById("newAkunApiKey").value.trim();
-
-      if (!username || password.length < 5 || !nama) {
-        return Swal.fire('Data Kurang', 'Isi Username, Password (min. 5 karakter), dan Nama Lengkap!', 'warning');
-      }
-
-      Swal.fire({ title: 'Menyimpan Akun...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const res = await panggilGAS({ aksi: 'ADMIN_TAMBAH_AKUN', username, password, nama, roleBaru, geminiApiKey });
-      if (res.status === 'success') {
-        Swal.fire('Berhasil', res.pesan, 'success');
-        document.getElementById("newAkunUser").value = "";
-        document.getElementById("newAkunPass").value = "";
-        document.getElementById("newAkunNama").value = "";
-        document.getElementById("newAkunApiKey").value = "";
-        muatDataPortal();
-      } else {
-        Swal.fire('Gagal', res.pesan, 'error');
-      }
-    }
-
-    async function editAkunPortal(idx) {
-      const akun = daftarAkunGlobal[idx];
-      if (!akun) return;
-
-      const { value: formValues } = await Swal.fire({
-        title: `Edit Akun (@${akun.username})`,
-        html: `
-          <div style="text-align:left; font-size:13px;">
-            <label style="font-weight:bold;">Username Login</label>
-            <input id="edit-akun-user" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${akun.username}">
-            
-            <label style="font-weight:bold;">Nama Lengkap & Gelar</label>
-            <input id="edit-akun-nama" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${akun.nama}">
-            
-            <label style="font-weight:bold;">Reset Password Baru (Kosongkan jika tidak diubah)</label>
-            <input id="edit-akun-pass" type="text" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="Biarkan kosong jika tetap">
-
-            <label style="font-weight:bold;">Gemini API Key Guru (Untuk Generate Soal AI)</label>
-            <input id="edit-akun-apikey" type="text" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${akun.geminiApiKey || ''}" placeholder="AIzaSy...">
-            
-            <label style="font-weight:bold;">Hak Akses (Role)</label>
-            <select id="edit-akun-role" style="margin:4px 0 10px 0; width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">
-              <option value="GURU" ${akun.role === 'GURU' ? 'selected' : ''}>GURU (Hanya Input & Cek Soal)</option>
-              <option value="ADMIN" ${akun.role === 'ADMIN' ? 'selected' : ''}>ADMIN (Akses Penuh Proktor)</option>
-            </select>
-            
-            <label style="font-weight:bold;">Status Akun</label>
-            <select id="edit-akun-status" style="margin:4px 0 4px 0; width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:6px;">
-              <option value="AKTIF" ${akun.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
-              <option value="NONAKTIF" ${akun.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF (Blokir Login)</option>
-            </select>
-          </div>
-        `,
-        focusConfirm: false,
-        showCancelButton: true,
-        confirmButtonText: 'Simpan Perubahan',
-        cancelButtonText: 'Batal',
-        preConfirm: () => {
-          const username = document.getElementById('edit-akun-user').value.trim();
-          const nama = document.getElementById('edit-akun-nama').value.trim();
-          const passwordBaru = document.getElementById('edit-akun-pass').value.trim();
-          const geminiApiKey = document.getElementById('edit-akun-apikey').value.trim();
-          const roleBaru = document.getElementById('edit-akun-role').value;
-          const statusBaru = document.getElementById('edit-akun-status').value;
-
-          if (!username || !nama) {
-            Swal.showValidationMessage('Username dan Nama Lengkap wajib diisi!');
-            return false;
-          }
-          if (passwordBaru !== '' && passwordBaru.length < 5) {
-            Swal.showValidationMessage('Password baru minimal 5 karakter!');
-            return false;
-          }
-          return { username, nama, passwordBaru, geminiApiKey, roleBaru, statusBaru };
-        }
-      });
-
-      if (formValues) {
-        Swal.fire({ title: 'Menyimpan Perubahan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        const res = await panggilGAS({
-          aksi: 'ADMIN_EDIT_AKUN',
-          baris: akun.baris,
-          ...formValues
-        });
-
-        if (res.status === 'success') {
-          if (akun.username.toLowerCase() === portalUserTersimpan.toLowerCase()) {
-            portalUserTersimpan = formValues.username;
-            if (formValues.passwordBaru) portalPassTersimpan = formValues.passwordBaru;
-          }
-          Swal.fire('Berhasil', res.pesan, 'success');
-          muatDataPortal();
-        } else {
-          Swal.fire('Gagal', res.pesan, 'error');
-        }
-      }
-    }
-
-    async function hapusAkunPortal(idx) {
-      const akun = daftarAkunGlobal[idx];
-      if (!akun) return;
-
-      const konfirm = await Swal.fire({
-        title: 'Hapus Akun Pengguna?',
-        html: `Akun atas nama <b>${akun.nama}</b> (@${akun.username}) akan dihapus permanen dari sistem.<br>Tindakan ini tidak dapat dibatalkan.`,
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#dc2626',
-        confirmButtonText: 'Ya, Hapus Akun',
-        cancelButtonText: 'Batal'
-      });
-
-      if (!konfirm.isConfirmed) return;
-
-      Swal.fire({ title: 'Menghapus Akun...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const res = await panggilGAS({ aksi: 'ADMIN_HAPUS_AKUN', baris: akun.baris });
-      if (res.status === 'success') {
-        Swal.fire('Terhapus', res.pesan, 'success');
-        muatDataPortal();
-      } else {
-        Swal.fire('Gagal', res.pesan, 'error');
-      }
-    }
-  </script>
-</body>
-</html>
+            statusBadge = `<span class="status-butir
