@@ -124,6 +124,7 @@
     .pill-aktif { background: #dcfce7; color: #15803d; }
     .pill-tunggu { background: #fef3c7; color: #b45309; }
     .pill-habis { background: #fee2e2; color: #b91c1c; }
+    .pill-kelas { background: #e0e7ff; color: #3730a3; margin-left: 4px; }
 
     .dialog-input {
       width: 100%;
@@ -404,7 +405,7 @@
     // =====================================================================
     async function bukaDialogDaftarUjianHariIni() {
       Swal.fire({
-        width: '640px',
+        width: '660px',
         allowOutsideClick: false,
         allowEscapeKey: false,
         showConfirmButton: false,
@@ -459,6 +460,7 @@
             const tSelesai = parseTanggalLokal(m.selesai);
             const jamMulai = String(m.mulai || '').split(' ')[1] || m.mulai;
             const jamSelesai = String(m.selesai || '').split(' ')[1] || m.selesai;
+            const infoKelas = String(m.targetKelas || 'SEMUA').toUpperCase();
 
             let pillHTML = `<span class="status-pill pill-aktif">🟢 SEDANG BERLANGSUNG</span>`;
             let clsKartu = "";
@@ -475,8 +477,11 @@
 
             return `
               <div class="kartu-jadwal-item ${clsKartu}" onclick="pilihUjianDariDialog(${idx})">
-                <div style="flex:1; min-width:210px;">
-                  ${pillHTML}
+                <div style="flex:1; min-width:220px;">
+                  <div>
+                    ${pillHTML}
+                    <span class="status-pill pill-kelas">🏫 Kelas: ${infoKelas}</span>
+                  </div>
                   <div style="font-size:15.5px; font-weight:800; color:#0f172a;">${m.nama}</div>
                   <div style="font-size:12px; color:#475569; margin-top:3px;">
                     Kode: <b>${m.kode}</b> • Pukul: <b>${jamMulai} – ${jamSelesai} WIB</b>
@@ -488,7 +493,7 @@
         }
 
         Swal.fire({
-          width: '650px',
+          width: '670px',
           allowOutsideClick: false,
           allowEscapeKey: false,
           showConfirmButton: false,
@@ -501,7 +506,7 @@
               </button>
             </div>
             <p style="margin:0 0 12px 0; font-size:12.5px; color:#475569; text-align:left;">
-              Klik salah satu mata pelajaran di bawah ini untuk membuka dialog login peserta:
+              Pilih mata pelajaran yang sesuai dengan <b>Kelas</b> Anda untuk login:
             </p>
             ${isiDaftarHTML}
           `
@@ -548,9 +553,10 @@
 
       const jamMulai = String(mapelTerpilih.mulai || '').split(' ')[1] || mapelTerpilih.mulai;
       const jamSelesai = String(mapelTerpilih.selesai || '').split(' ')[1] || mapelTerpilih.selesai;
+      const infoKelas = String(mapelTerpilih.targetKelas || 'SEMUA').toUpperCase();
 
       Swal.fire({
-        width: '460px',
+        width: '470px',
         allowOutsideClick: false,
         allowEscapeKey: false,
         showConfirmButton: false,
@@ -566,7 +572,8 @@
           <div class="box-mapel-terpilih">
             <div style="font-size:10.5px; font-weight:700; color:#1e40af; text-transform:uppercase;">Mata Pelajaran Dipilih:</div>
             <div style="font-size:15.5px; font-weight:800; color:#0f172a; margin:2px 0;">${mapelTerpilih.nama} (${mapelTerpilih.kode})</div>
-            <div style="font-size:12px; color:#334155;">⏰ Pukul: <b>${jamMulai} – ${jamSelesai} WIB</b></div>
+            <div style="font-size:12px; color:#334155;">🏫 Peserta Kelas: <b>${infoKelas}</b></div>
+            <div style="font-size:12px; color:#334155; margin-top:2px;">⏰ Pukul: <b>${jamMulai} – ${jamSelesai} WIB</b></div>
           </div>
 
           <div style="text-align:left;">
@@ -605,7 +612,7 @@
 
       boxErr.style.display = "none";
       btnLogin.disabled = true;
-      btnLogin.innerText = "⏳ Memverifikasi Akun & Token...";
+      btnLogin.innerText = "⏳ Memverifikasi Akun, Kelas & Token...";
 
       try {
         const res = await fetch(GAS_URL, {
@@ -625,6 +632,19 @@
           btnLogin.disabled = false;
           btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
           boxErr.innerText = "❌ " + (json.pesan || "Login gagal.");
+          boxErr.style.display = "block";
+          return;
+        }
+
+        // Validasi Lapis Kedua di Sisi Klien: Pastikan Kelas Siswa sesuai TargetKelas Mapel
+        const kelasSiswa = String(json.peserta.kelas || "").trim().toUpperCase();
+        const targetRaw = String(json.mapel.targetKelas || mapelTerpilih.targetKelas || "SEMUA").trim().toUpperCase();
+        const daftarTarget = targetRaw.split(",").map(k => k.trim()).filter(Boolean);
+
+        if (targetRaw !== "SEMUA" && !daftarTarget.includes(kelasSiswa)) {
+          btnLogin.disabled = false;
+          btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
+          boxErr.innerText = `❌ Akses Ditolak! Kelas Anda (${kelasSiswa || 'Belum Diatur'}) tidak terdaftar pada jadwal ujian ini (Khusus kelas: ${targetRaw}).`;
           boxErr.style.display = "block";
           return;
         }
@@ -655,7 +675,6 @@
       sedangUjian = true;
       kunciAntiCurangAktif = false;
 
-      // Aktifkan Fullscreen Browser
       const elem = document.documentElement;
       if (elem.requestFullscreen) {
         elem.requestFullscreen().catch(() => {});
@@ -664,7 +683,7 @@
       }
 
       document.getElementById("ujian-nama-mapel").innerText = namaMapel;
-      document.getElementById("ujian-info-peserta").innerText = `Peserta: ${pesertaAktif.nama} (${pesertaAktif.userId}) — Kelas: ${pesertaAktif.kelas}`;
+      document.getElementById("ujian-info-peserta").innerText = `Peserta: ${pesertaAktif.nama} (${pesertaAktif.userId}) — Kelas: ${pesertaAktif.kelas || '-'}`;
       document.getElementById("badge-pelanggaran").innerText = `Pelanggaran: ${jumlahPelanggaran}/2`;
       document.getElementById("halaman-ujian").style.display = "block";
 
@@ -672,7 +691,6 @@
       tampilkanSoal(0);
       jalankanTimerUjian();
 
-      // Beri jeda 2.5 detik sebelum sensor anti-curang aktif agar transisi fullscreen stabil
       setTimeout(() => {
         kunciAntiCurangAktif = true;
       }, 2500);
