@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Ujian Online - SMK Negeri 1 Purwoasri</title>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- Library SheetJS untuk baca & download Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
@@ -164,6 +166,12 @@
     .btn-primary:hover { background: #1e40af; }
     .btn-success { background: #16a34a; color: white; }
     .btn-success:hover { background: #15803d; }
+    .btn-warning { background: #f59e0b; color: white; }
+    .btn-warning:hover { background: #d97706; }
+    .btn-danger { background: #dc2626; color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-info { background: #0284c7; color: white; }
+    .btn-info:hover { background: #0369a1; }
     .btn-secondary { background: #e2e8f0; color: #334155; }
     .btn-secondary:hover { background: #cbd5e1; }
 
@@ -258,6 +266,92 @@
       font-family: inherit;
       user-select: text;
     }
+
+    /* HALAMAN ADMIN & TAB KELOLA PESERTA */
+    #halaman-admin {
+      display: none;
+      max-width: 1080px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+    }
+    #halaman-admin input, #halaman-admin select, #halaman-admin code, #halaman-admin td {
+      user-select: text;
+    }
+    .admin-nav-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .admin-tab-btn {
+      padding: 9px 15px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .admin-tab-btn.active {
+      background: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
+    .admin-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .admin-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .admin-table th {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .admin-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .admin-table tr:hover td {
+      background: #f1f5f9;
+    }
+    .btn-floating-admin {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 7px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .btn-floating-admin:hover {
+      background: #1e3a8a;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body oncontextmenu="return false;">
@@ -265,6 +359,11 @@
   <div class="bg-animated"></div>
   <div id="bg-overlay" class="bg-overlay"></div>
   <canvas id="canvas-partikel"></canvas>
+
+  <!-- TOMBOL AKSES ADMIN DI POJOK KANAN BAWAH -->
+  <button type="button" id="btn-akses-admin" class="btn-floating-admin" onclick="bukaDialogLoginAdmin()">
+    ⚙️ Admin
+  </button>
 
   <!-- HALAMAN MENGERJAKAN UJIAN -->
   <div id="halaman-ujian">
@@ -293,6 +392,107 @@
     </div>
   </div>
 
+  <!-- HALAMAN ADMIN & TAB KELOLA PESERTA -->
+  <div id="halaman-admin">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <div style="font-size:19px; font-weight:800; color:#1e3a8a;">🛠️ Panel Administrator Ujian</div>
+        <div style="font-size:12.5px; color:#475569;">SMK Negeri 1 Purwoasri</div>
+      </div>
+      <button type="button" class="btn btn-danger" style="padding:8px 14px; font-size:12.5px;" onclick="keluarModeAdmin()">
+        ← Keluar ke Portal Siswa
+      </button>
+    </div>
+
+    <!-- NAVIGASI TAB ADMIN -->
+    <div class="admin-nav-bar">
+      <button type="button" class="admin-tab-btn active" id="btn-tab-peserta" onclick="pilihTabAdmin('tab-kelola-peserta')">
+        👥 Kelola Peserta Ujian
+      </button>
+    </div>
+
+    <!-- ISI TAB: KELOLA PESERTA UJIAN -->
+    <div id="tab-kelola-peserta" class="admin-tab-panel">
+      <div class="admin-grid-2">
+        <!-- FORM INPUT MANUAL -->
+        <div class="admin-card">
+          <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">➕ Tambah Peserta (Manual)</div>
+          <form onsubmit="tambahPesertaManual(event)">
+            <label style="font-size:12px; font-weight:700; color:#334155;">UserID / NIS</label>
+            <input type="text" id="adm-userid" class="dialog-input" required placeholder="Contoh: 1001" style="margin-top:4px;">
+
+            <label style="font-size:12px; font-weight:700; color:#334155;">Nama Lengkap Peserta</label>
+            <input type="text" id="adm-nama" class="dialog-input" required placeholder="Contoh: Ahmad Fauzi" style="margin-top:4px;">
+
+            <label style="font-size:12px; font-weight:700; color:#334155;">Status Akun</label>
+            <select id="adm-status" class="dialog-input" style="margin-top:4px;">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NONAKTIF">NONAKTIF</option>
+            </select>
+
+            <div style="font-size:11.5px; color:#475569; margin-bottom:10px;">
+              * Password <b>6 digit angka acak</b> akan dibuat otomatis oleh sistem.
+            </div>
+            <button type="submit" id="btn-adm-simpan" class="btn btn-success" style="width:100%;">
+              Simpan & Generate Password (6 Digit)
+            </button>
+          </form>
+        </div>
+
+        <!-- FORM UPLOAD EXCEL / SPREADSHEET -->
+        <div class="admin-card">
+          <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">📂 Upload Peserta (Excel / CSV)</div>
+          <div style="font-size:12.5px; color:#475569; line-height:1.5; margin-bottom:12px;">
+            Unggah file spreadsheet (<b>.xlsx</b>, <b>.xls</b>, atau <b>.csv</b>) dengan header kolom:
+            <b>UserID</b>, <b>Nama</b>, dan <b>Status</b> (opsional).<br>
+            Password otomatis di-generate <b>6 digit angka acak</b> untuk setiap peserta.
+          </div>
+
+          <button type="button" class="btn btn-info" style="width:100%; margin-bottom:12px;" onclick="downloadTemplatePeserta()">
+            ⬇️ Download Template Excel (.xlsx)
+          </button>
+
+          <input type="file" id="adm-file-excel" accept=".xlsx, .xls, .csv" class="dialog-input" style="background:#ffffff; padding:8px;">
+
+          <button type="button" id="btn-adm-upload" class="btn btn-primary" style="width:100%;" onclick="uploadPesertaExcel()">
+            📤 Upload & Import Data Peserta
+          </button>
+        </div>
+      </div>
+
+      <!-- HEADER & PENCARIAN TABEL PESERTA -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div style="font-size:15px; font-weight:800; color:#0f172a;">
+          📋 Daftar Peserta Ujian (<span id="total-peserta-badge">0</span>)
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="cari-peserta-input" class="dialog-input" placeholder="Cari UserID / Nama..." style="width:220px; margin:0; padding:8px 12px;" onkeyup="filterDaftarPeserta()">
+          <button type="button" class="btn btn-secondary" style="padding:8px 12px;" onclick="muatDaftarPesertaAdmin()">↻ Refresh</button>
+        </div>
+      </div>
+
+      <!-- TABEL DATA PESERTA -->
+      <div style="overflow-x:auto; border:1px solid #cbd5e1; border-radius:10px;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th style="width:45px;">No</th>
+              <th>UserID</th>
+              <th>Password (6 Digit)</th>
+              <th>Nama Peserta</th>
+              <th>Status</th>
+              <th>Pelanggaran</th>
+              <th style="width:155px; text-align:center;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-admin-peserta">
+            <tr><td colspan="7" style="text-align:center; padding:20px;">Memuat data peserta...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwMuxMhxJ8DVJoHpAiZb0t8zaViGe6k7smeqgO99toHj7S6Me17LW2djpd5qI1rBnh-Sw/exec";
 
@@ -307,6 +507,7 @@
     let intervalTimer = null;
     let sedangUjian = false;
     let kunciAntiCurangAktif = false;
+    let daftarPesertaAdmin = [];
 
     const HTML_KOP_DIALOG = `
       <div class="swal-kop">
@@ -382,6 +583,13 @@
     window.addEventListener("DOMContentLoaded", () => {
       inisialisasiAnimasiSuasana();
       bukaDialogDaftarUjianHariIni();
+    });
+
+    // Pintasan keyboard Alt + A untuk membuka Login Admin
+    document.addEventListener("keydown", (e) => {
+      if (e.altKey && (e.key === "a" || e.key === "A") && !sedangUjian) {
+        bukaDialogLoginAdmin();
+      }
     });
 
     function parseTanggalLokal(str) {
@@ -631,6 +839,7 @@
 
         // Login Berhasil -> Tutup Dialog & Masuk Mode Ujian Fullscreen
         Swal.close();
+        document.getElementById("btn-akses-admin").style.display = "none";
         pesertaAktif = json.peserta;
         daftarSoalUjian = json.soal || [];
         jawabanSiswa = json.draftJawaban || {};
@@ -655,7 +864,6 @@
       sedangUjian = true;
       kunciAntiCurangAktif = false;
 
-      // Aktifkan Fullscreen Browser
       const elem = document.documentElement;
       if (elem.requestFullscreen) {
         elem.requestFullscreen().catch(() => {});
@@ -664,7 +872,7 @@
       }
 
       document.getElementById("ujian-nama-mapel").innerText = namaMapel;
-      document.getElementById("ujian-info-peserta").innerText = `Peserta: ${pesertaAktif.nama} (${pesertaAktif.userId}) — Kelas: ${pesertaAktif.kelas}`;
+      document.getElementById("ujian-info-peserta").innerText = `Peserta: ${pesertaAktif.nama} (${pesertaAktif.userId})${pesertaAktif.kelas ? ' — Kelas: ' + pesertaAktif.kelas : ''}`;
       document.getElementById("badge-pelanggaran").innerText = `Pelanggaran: ${jumlahPelanggaran}/2`;
       document.getElementById("halaman-ujian").style.display = "block";
 
@@ -672,7 +880,6 @@
       tampilkanSoal(0);
       jalankanTimerUjian();
 
-      // Beri jeda 2.5 detik sebelum sensor anti-curang aktif agar transisi fullscreen stabil
       setTimeout(() => {
         kunciAntiCurangAktif = true;
       }, 2500);
@@ -885,6 +1092,7 @@
           document.exitFullscreen().catch(() => {});
         }
         document.getElementById("halaman-ujian").style.display = "none";
+        document.getElementById("btn-akses-admin").style.display = "block";
 
         await Swal.fire({
           icon: 'success',
@@ -931,6 +1139,7 @@
           if (intervalTimer) clearInterval(intervalTimer);
           if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
           document.getElementById("halaman-ujian").style.display = "none";
+          document.getElementById("btn-akses-admin").style.display = "block";
 
           await Swal.fire({
             icon: 'error',
@@ -953,6 +1162,385 @@
         }
       } catch (e) {
         setTimeout(() => { kunciAntiCurangAktif = true; }, 1500);
+      }
+    }
+
+    // =====================================================================
+    // TAHAP 4: PANEL ADMIN & KELOLA PESERTA UJIAN
+    // =====================================================================
+    function generatePassword6Digit() {
+      return Math.floor(100000 + Math.random() * 900000).toString();
+    }
+
+    async function bukaDialogLoginAdmin() {
+      if (sedangUjian) return;
+      const { value: formValues } = await Swal.fire({
+        width: '420px',
+        allowOutsideClick: false,
+        showCancelButton: true,
+        confirmButtonText: 'Masuk Admin',
+        cancelButtonText: 'Batal',
+        html: `
+          ${HTML_KOP_DIALOG}
+          <div style="font-size:14px; font-weight:800; color:#1e3a8a; margin-bottom:10px;">🔐 Login Administrator / Proktor</div>
+          <input id="adm-login-user" class="dialog-input" placeholder="Username Admin">
+          <input id="adm-login-pass" type="password" class="dialog-input" placeholder="Password Admin">
+        `,
+        preConfirm: () => {
+          const u = document.getElementById('adm-login-user').value.trim();
+          const p = document.getElementById('adm-login-pass').value.trim();
+          if (!u || !p) {
+            Swal.showValidationMessage('Username dan Password Admin wajib diisi!');
+            return false;
+          }
+          return { username: u, password: p };
+        }
+      });
+
+      if (!formValues) {
+        if (document.getElementById("halaman-admin").style.display !== "block") {
+          bukaDialogDaftarUjianHariIni();
+        }
+        return;
+      }
+
+      Swal.fire({ title: 'Memverifikasi Admin...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            aksi: "LOGIN_ADMIN",
+            username: formValues.username,
+            password: formValues.password
+          })
+        });
+        const json = await res.json();
+
+        if (json.status !== "success") {
+          await Swal.fire('Login Gagal', json.pesan || 'Username atau password admin salah.', 'error');
+          return bukaDialogLoginAdmin();
+        }
+
+        Swal.close();
+        document.getElementById("btn-akses-admin").style.display = "none";
+        document.getElementById("halaman-admin").style.display = "block";
+        muatDaftarPesertaAdmin();
+      } catch (err) {
+        Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
+      }
+    }
+
+    function keluarModeAdmin() {
+      document.getElementById("halaman-admin").style.display = "none";
+      document.getElementById("btn-akses-admin").style.display = "block";
+      bukaDialogDaftarUjianHariIni();
+    }
+
+    function pilihTabAdmin(tabId) {
+      document.querySelectorAll('.admin-tab-panel').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById(tabId).style.display = 'block';
+      if (tabId === 'tab-kelola-peserta') {
+        document.getElementById('btn-tab-peserta').classList.add('active');
+        muatDaftarPesertaAdmin();
+      }
+    }
+
+    async function muatDaftarPesertaAdmin() {
+      const tbody = document.getElementById("tbody-admin-peserta");
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px;">⏳ Mengambil data dari sheet Peserta...</td></tr>`;
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ aksi: "ADMIN_GET_PESERTA" })
+        });
+        const json = await res.json();
+
+        if (json.status !== "success") {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626;">Gagal memuat: ${json.pesan || 'Error'}</td></tr>`;
+          return;
+        }
+
+        daftarPesertaAdmin = json.peserta || [];
+        document.getElementById("total-peserta-badge").innerText = daftarPesertaAdmin.length;
+        renderTabelPesertaAdmin(daftarPesertaAdmin);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626;">Koneksi server gagal.</td></tr>`;
+      }
+    }
+
+    function renderTabelPesertaAdmin(list) {
+      const tbody = document.getElementById("tbody-admin-peserta");
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:#64748b;">Belum ada data peserta terdaftar.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((p, i) => {
+        const isAktif = String(p.status).toUpperCase() === "AKTIF";
+        const badgeStyle = isAktif ? "background:#dcfce7; color:#15803d;" : "background:#fee2e2; color:#b91c1c;";
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td><b>${p.userId}</b></td>
+            <td><code style="background:#e2e8f0; padding:3px 8px; border-radius:6px; font-weight:700; font-size:13.5px;">${p.password}</code></td>
+            <td>${p.nama}</td>
+            <td><span style="${badgeStyle} padding:3px 9px; border-radius:12px; font-size:11px; font-weight:800;">${p.status}</span></td>
+            <td>${p.pelanggaran || '-'}</td>
+            <td style="text-align:center; white-space:nowrap;">
+              <button type="button" class="btn btn-warning" style="padding:5px 10px; font-size:12px;" onclick="bukaDialogEditPeserta(${p.row})">✏️ Edit</button>
+              <button type="button" class="btn btn-danger" style="padding:5px 10px; font-size:12px;" onclick="hapusPesertaAdmin(${p.row}, '${String(p.nama).replace(/'/g, "\\'")}')">🗑️ Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterDaftarPeserta() {
+      const q = document.getElementById("cari-peserta-input").value.toLowerCase();
+      const hasil = daftarPesertaAdmin.filter(p =>
+        String(p.userId).toLowerCase().includes(q) ||
+        String(p.nama).toLowerCase().includes(q)
+      );
+      renderTabelPesertaAdmin(hasil);
+    }
+
+    // 1. Tambah Manual (Generate Password 6 Digit Acak)
+    async function tambahPesertaManual(e) {
+      e.preventDefault();
+      const userId = document.getElementById("adm-userid").value.trim();
+      const nama = document.getElementById("adm-nama").value.trim();
+      const status = document.getElementById("adm-status").value;
+      const password = generatePassword6Digit();
+      const btn = document.getElementById("btn-adm-simpan");
+
+      btn.disabled = true;
+      btn.innerText = "⏳ Menyimpan...";
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            aksi: "ADMIN_ADD_PESERTA",
+            userId,
+            password,
+            nama,
+            status
+          })
+        });
+        const json = await res.json();
+        btn.disabled = false;
+        btn.innerText = "Simpan & Generate Password (6 Digit)";
+
+        if (json.status !== "success") {
+          return Swal.fire('Gagal', json.pesan || 'UserID sudah terdaftar.', 'error');
+        }
+
+        document.getElementById("adm-userid").value = "";
+        document.getElementById("adm-nama").value = "";
+        await Swal.fire({
+          icon: 'success',
+          title: 'Peserta Ditambahkan!',
+          html: `UserID: <b>${userId}</b><br>Nama: <b>${nama}</b><br>Password (6 Digit): <b style="font-size:18px; color:#1d4ed8;">${password}</b>`
+        });
+        muatDaftarPesertaAdmin();
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = "Simpan & Generate Password (6 Digit)";
+        Swal.fire('Error', 'Gagal menghubungi server.', 'error');
+      }
+    }
+
+    // 2. Download Template Excel (.xlsx)
+    function downloadTemplatePeserta() {
+      const contoh = [
+        { UserID: "1001", Nama: "Budi Santoso", Status: "AKTIF" },
+        { UserID: "1002", Nama: "Siti Aminah", Status: "AKTIF" }
+      ];
+      const ws = XLSX.utils.json_to_sheet(contoh);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Peserta");
+      XLSX.writeFile(wb, "Template_Peserta_Ujian.xlsx");
+    }
+
+    // 3. Upload Excel / CSV Massal
+    function uploadPesertaExcel() {
+      const inputFile = document.getElementById("adm-file-excel");
+      const file = inputFile.files[0];
+      if (!file) {
+        return Swal.fire('Pilih File', 'Silakan pilih file Excel (.xlsx, .xls) atau .csv terlebih dahulu.', 'warning');
+      }
+
+      const btn = document.getElementById("btn-adm-upload");
+      btn.disabled = true;
+      btn.innerText = "⏳ Membaca & Mengunggah...";
+
+      const reader = new FileReader();
+      reader.onload = async function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const sheetPertama = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheetPertama);
+
+          const payloadPeserta = rows.map(r => {
+            const rawPass = String(r.Password || r.password || r.PASSWORD || "").trim();
+            return {
+              userId: String(r.UserID || r.userid || r.USERID || r.ID || "").trim(),
+              nama: String(r.Nama || r.nama || r.NAMA || "").trim(),
+              status: String(r.Status || r.status || r.STATUS || "AKTIF").trim().toUpperCase(),
+              // Otomatis generate 6 digit angka acak jika kolom Password kosong
+              password: /^\d{6}$/.test(rawPass) ? rawPass : generatePassword6Digit()
+            };
+          }).filter(item => item.userId !== "" && item.nama !== "");
+
+          if (payloadPeserta.length === 0) {
+            btn.disabled = false;
+            btn.innerText = "📤 Upload & Import Data Peserta";
+            return Swal.fire('Data Kosong', 'Pastikan kolom Excel memiliki header UserID dan Nama.', 'error');
+          }
+
+          const res = await fetch(GAS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              aksi: "ADMIN_BULK_PESERTA",
+              data: payloadPeserta
+            })
+          });
+          const json = await res.json();
+
+          btn.disabled = false;
+          btn.innerText = "📤 Upload & Import Data Peserta";
+          inputFile.value = "";
+
+          if (json.status !== "success") {
+            return Swal.fire('Gagal Import', json.pesan || 'Terjadi kesalahan saat menyimpan data.', 'error');
+          }
+
+          await Swal.fire({
+            icon: 'success',
+            title: 'Import Excel Selesai!',
+            html: `Berhasil ditambahkan: <b>${json.added} peserta</b><br>Dilewati (UserID duplikat): <b>${json.skipped} peserta</b>`
+          });
+          muatDaftarPesertaAdmin();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerText = "📤 Upload & Import Data Peserta";
+          Swal.fire('Error', 'Format file tidak valid atau koneksi terputus.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // 4. Edit Peserta & Reset Password 6 Digit
+    async function bukaDialogEditPeserta(row) {
+      const p = daftarPesertaAdmin.find(item => Number(item.row) === Number(row));
+      if (!p) return;
+
+      const { value: formEdit } = await Swal.fire({
+        title: '✏️ Edit Data Peserta',
+        width: '430px',
+        showCancelButton: true,
+        confirmButtonText: 'Simpan Perubahan',
+        cancelButtonText: 'Batal',
+        html: `
+          <div style="text-align:left;">
+            <label style="font-size:12px; font-weight:700;">UserID:</label>
+            <input id="edit-adm-userid" class="dialog-input" value="${p.userId}">
+
+            <label style="font-size:12px; font-weight:700;">Password (6 Digit Angka):</label>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+              <input id="edit-adm-pass" class="dialog-input" maxlength="6" value="${p.password}" style="margin-bottom:0; flex:1;">
+              <button type="button" class="btn btn-info" style="padding:0 12px;" onclick="document.getElementById('edit-adm-pass').value = generatePassword6Digit()">🎲 Acak</button>
+            </div>
+
+            <label style="font-size:12px; font-weight:700;">Nama Peserta:</label>
+            <input id="edit-adm-nama" class="dialog-input" value="${p.nama}">
+
+            <label style="font-size:12px; font-weight:700;">Status:</label>
+            <select id="edit-adm-status" class="dialog-input">
+              <option value="AKTIF" ${p.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
+              <option value="NONAKTIF" ${p.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option>
+              <option value="SELESAI" ${p.status === 'SELESAI' ? 'selected' : ''}>SELESAI</option>
+            </select>
+          </div>
+        `,
+        preConfirm: () => {
+          const userId = document.getElementById('edit-adm-userid').value.trim();
+          const password = document.getElementById('edit-adm-pass').value.trim();
+          const nama = document.getElementById('edit-adm-nama').value.trim();
+          const status = document.getElementById('edit-adm-status').value;
+          if (!userId || !password || !nama) {
+            Swal.showValidationMessage('UserID, Password, dan Nama wajib diisi!');
+            return false;
+          }
+          return { row: p.row, userId, password, nama, status };
+        }
+      });
+
+      if (!formEdit) return;
+
+      Swal.fire({ title: 'Menyimpan Perubahan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            aksi: "ADMIN_EDIT_PESERTA",
+            ...formEdit
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "success") {
+          return Swal.fire('Gagal', json.pesan || 'Gagal memperbarui data.', 'error');
+        }
+        Swal.fire('Berhasil', 'Data peserta berhasil diperbarui.', 'success');
+        muatDaftarPesertaAdmin();
+      } catch (err) {
+        Swal.fire('Error', 'Koneksi terputus.', 'error');
+      }
+    }
+
+    // 5. Hapus Peserta
+    async function hapusPesertaAdmin(row, nama) {
+      const konfirm = await Swal.fire({
+        icon: 'warning',
+        title: 'Hapus Peserta?',
+        html: `Yakin ingin menghapus peserta <b>${nama}</b> dari database?`,
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal'
+      });
+
+      if (!konfirm.isConfirmed) return;
+
+      Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            aksi: "ADMIN_DELETE_PESERTA",
+            row: row
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "success") {
+          return Swal.fire('Gagal', json.pesan || 'Gagal menghapus peserta.', 'error');
+        }
+        Swal.fire('Terhapus', 'Peserta berhasil dihapus.', 'success');
+        muatDaftarPesertaAdmin();
+      } catch (err) {
+        Swal.fire('Error', 'Koneksi terputus.', 'error');
       }
     }
   </script>
