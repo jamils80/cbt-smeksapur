@@ -372,7 +372,7 @@
     .media-audio { width: 100%; max-width: 380px; height: 38px; display: block; }
     .media-video { width: 100%; max-width: 460px; max-height: 260px; border-radius: 8px; background: #000; display: block; }
 
-    /* --- GAYA TAB JAWABAN & SKOR SISWA (REKAP PER KELAS + PREVIEW) --- */
+    /* --- GAYA TAB JAWABAN & SKOR SISWA (REKAP PER KELAS + MATRIKS + PREVIEW) --- */
     .kartu-kelas-hasil {
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
@@ -417,6 +417,16 @@
       font-size: 14px;
     }
 
+    .tabel-matriks-jawaban th, .tabel-matriks-jawaban td {
+      padding: 7px 8px;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    .sel-jwb-benar { background: #dcfce7 !important; color: #15803d; font-weight: 800; text-align: center; }
+    .sel-jwb-salah { background: #fee2e2 !important; color: #b91c1c; font-weight: 700; text-align: center; }
+    .sel-jwb-uraian { background: #fef9c3 !important; color: #854d0e; font-size: 11px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+
     .box-identitas-hasil {
       display: flex;
       justify-content: space-between;
@@ -444,22 +454,34 @@
     .status-butir-salah { background: #fee2e2; color: #b91c1c; padding: 3px 10px; border-radius: 14px; font-size: 11px; font-weight: 800; }
     .status-butir-uraian { background: #fef3c7; color: #b45309; padding: 3px 10px; border-radius: 14px; font-size: 11px; font-weight: 800; }
 
-    /* ATURAN KHUSUS SAAT PRINT REKAP PER KELAS */
+    /* ATURAN KHUSUS SAAT PRINT REKAP ATAU MATRIKS PER KELAS */
     @media print {
       body * { visibility: hidden; }
-      #area-cetak-rekap-kelas, #area-cetak-rekap-kelas * { visibility: visible; }
-      #area-cetak-rekap-kelas {
+      body.mode-print-rekap #area-cetak-rekap-kelas,
+      body.mode-print-rekap #area-cetak-rekap-kelas * { visibility: visible; }
+      body.mode-print-rekap #area-cetak-rekap-kelas {
         position: absolute;
         left: 0;
         top: 0;
         width: 100%;
         background: white !important;
-        padding: 0;
       }
+
+      body.mode-print-matriks #area-cetak-matriks-kelas,
+      body.mode-print-matriks #area-cetak-matriks-kelas * { visibility: visible; }
+      body.mode-print-matriks #area-cetak-matriks-kelas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+      }
+
       .no-print { display: none !important; }
-      .kop-cetak-rekap-kelas { display: flex !important; }
+      .kop-cetak-rekap-kelas, .kop-cetak-matriks-kelas { display: flex !important; }
       .kartu-kelas-hasil { break-inside: avoid; page-break-inside: avoid; border: 1px solid #94a3b8; margin-bottom: 16px; }
       .header-kelas-hasil { background: #1e293b !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sel-jwb-benar, .sel-jwb-salah, .sel-jwb-uraian { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -840,7 +862,7 @@
       </div>
     </div>
 
-    <!-- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (REKAP PER KELAS + PREVIEW KUNCI & SKOR) -->
+    <!-- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (REKAP PER KELAS + MATRIKS TABEL PER KELAS + PREVIEW SISWA) -->
     <div id="tab-hasil-siswa" class="tab-content akses-guru">
       <div class="form-grid no-print" style="margin-bottom:14px;">
         <div class="form-group">
@@ -864,10 +886,10 @@
         </div>
       </div>
 
-      <!-- TOMBOL PRINT, DOWNLOAD EXCEL & SIMPAN GOOGLE DRIVE UNTUK REKAPAN JAWABAN & SKOR PER KELAS -->
-      <div id="toolbar-rekap-kelas" class="no-print" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#eff6ff; border:1.5px solid #93c5fd; padding:12px 16px; border-radius:10px; margin-bottom:16px;">
+      <!-- 1. TOOLBAR REKAP SKOR PER KELAS -->
+      <div id="toolbar-rekap-kelas" class="no-print" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#eff6ff; border:1.5px solid #93c5fd; padding:12px 16px; border-radius:10px; margin-bottom:14px;">
         <div style="font-size:13px; color:#1e3a8a; font-weight:700;" id="info-toolbar-rekap-kelas">
-          Rekapan Jawaban &amp; Skor Per Kelas
+          Rekapan Skor Per Kelas
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary" onclick="cetakRekapPerKelas()">🖨️ Print</button>
@@ -876,12 +898,12 @@
         </div>
       </div>
 
-      <!-- AREA REKAP JAWABAN & SKOR PER KELAS -->
+      <!-- AREA REKAP SKOR PER KELAS -->
       <div id="area-cetak-rekap-kelas">
         <div class="kop-cetak-rekap-kelas" style="display:none; border-bottom:2px solid #1e293b; padding-bottom:10px; margin-bottom:14px; justify-content:space-between; align-items:center;">
           <div>
             <div style="font-size:11px; font-weight:700; color:#475569;">PEMERINTAH PROVINSI JAWA TIMUR — DINAS PENDIDIKAN</div>
-            <div style="font-size:15px; font-weight:800; color:#1e3a8a;">REKAPITULASI JAWABAN &amp; SKOR PER KELAS — SMK NEGERI 1 PURWOASRI</div>
+            <div style="font-size:15px; font-weight:800; color:#1e3a8a;">REKAPITULASI SKOR HASIL UJIAN PER KELAS — SMK NEGERI 1 PURWOASRI</div>
             <div style="font-size:12px; color:#334155; margin-top:2px;" id="subjudul-cetak-rekap"></div>
           </div>
           <div style="font-size:11px; color:#64748b;" id="tgl-cetak-rekap"></div>
@@ -894,7 +916,40 @@
         </div>
       </div>
 
-      <!-- PANEL PREVIEW RINCIAN JAWABAN & SKOR PER SISWA (HANYA ADA TOMBOL TUTUP PREVIEW) -->
+      <!-- 2. PANEL TABEL MATRIKS JAWABAN & SKOR SISWA PER KELAS -->
+      <div id="seksi-matriks-jawaban-kelas" style="display:none; margin-top:24px; border:1.5px solid #cbd5e1; border-radius:14px; padding:18px; background:#f8fafc;">
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding-bottom:12px; border-bottom:1.5px solid #cbd5e1;">
+          <div>
+            <div style="font-weight:800; font-size:15px; color:#0f172a;">📋 Tabel Jawaban &amp; Skor Siswa Per Kelas</div>
+            <div style="font-size:12px; color:#475569;" id="subinfo-matriks-kelas">Klik tombol Muat Tabel Jawaban untuk menampilkan matriks butir jawaban seluruh siswa per kelas.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-warning" onclick="muatMatriksJawabanPerKelas()">🔄 Muat Tabel Jawaban</button>
+            <button type="button" class="btn btn-secondary" onclick="cetakMatriksJawabanPerKelas()">🖨️ Print</button>
+            <button type="button" class="btn btn-success" onclick="downloadExcelMatriksPerKelas()">📥 Download Excel (.xlsx)</button>
+            <button type="button" class="btn btn-primary" onclick="simpanMatriksKelasKeGoogleDrive()">☁️ Simpan ke Google Drive</button>
+          </div>
+        </div>
+
+        <div id="area-cetak-matriks-kelas">
+          <div class="kop-cetak-matriks-kelas" style="display:none; border-bottom:2px solid #1e293b; padding-bottom:10px; margin-bottom:14px; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:#475569;">PEMERINTAH PROVINSI JAWA TIMUR — DINAS PENDIDIKAN</div>
+              <div style="font-size:15px; font-weight:800; color:#1e3a8a;">TABEL ANALISIS JAWABAN &amp; SKOR SISWA PER KELAS — SMK NEGERI 1 PURWOASRI</div>
+              <div style="font-size:12px; color:#334155; margin-top:2px;" id="subjudul-cetak-matriks"></div>
+            </div>
+            <div style="font-size:11px; color:#64748b;" id="tgl-cetak-matriks"></div>
+          </div>
+
+          <div id="wadah-matriks-jawaban-per-kelas">
+            <div style="text-align:center; padding:20px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b; font-size:13px;">
+              Klik tombol <b>"🔄 Muat Tabel Jawaban"</b> atau langsung klik <b>Print / Download Excel / Simpan ke Google Drive</b> untuk menampilkan matriks jawaban dan skor siswa per kelas.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PANEL PREVIEW RINCIAN JAWABAN & SKOR PER SISWA (HANYA TOMBOL TUTUP PREVIEW) -->
       <div id="wadah-hasil-ujian-siswa" class="no-print" style="display:none; margin-top:22px; border:2px solid #2563eb; border-radius:14px; padding:18px; background:#ffffff; box-shadow:0 12px 30px rgba(37, 99, 235, 0.14);">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; padding-bottom:12px; border-bottom:1.5px solid #e2e8f0;">
           <div style="font-weight:800; font-size:15px; color:#1e3a8a;">
@@ -1093,6 +1148,7 @@
     let jumlahSoalGlobal = {};
     let soalHasilParse = [];
     let rekapKelasAktif = null;
+    let cacheMatriksKelas = null;
 
     // --- ANIMASI PARTIKEL DINAMIS ---
     function inisialisasiAnimasiSuasana() {
@@ -1226,6 +1282,7 @@
       portalPassTersimpan = "";
       roleAktif = "";
       rekapKelasAktif = null;
+      cacheMatriksKelas = null;
       document.getElementById("portalPassInput").value = "";
       document.getElementById("dashboard-portal").style.display = "none";
       document.getElementById("login-portal").style.display = "block";
@@ -2145,17 +2202,20 @@
       }
     }
 
-    // --- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (REKAP PER KELAS + PREVIEW) ---
+    // --- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (REKAP PER KELAS + MATRIKS TABEL PER KELAS + PREVIEW SISWA) ---
     function onChangeMapelHasil() {
       const kodeMapel = document.getElementById("hasilTargetMapel").value;
       const selectKelas = document.getElementById("filterKelasHasil");
       const wadahTabel = document.getElementById("wadah-tabel-hasil-per-kelas");
       const toolbarRekap = document.getElementById("toolbar-rekap-kelas");
+      const seksiMatriks = document.getElementById("seksi-matriks-jawaban-kelas");
+      cacheMatriksKelas = null;
       tutupPreviewHasilSiswa();
 
       if (!kodeMapel) {
         selectKelas.innerHTML = `<option value="SEMUA">-- Semua Kelas --</option>`;
         if (toolbarRekap) toolbarRekap.style.display = "none";
+        if (seksiMatriks) seksiMatriks.style.display = "none";
         rekapKelasAktif = null;
         wadahTabel.innerHTML = `
           <div style="text-align:center; padding:28px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b;">
@@ -2186,6 +2246,7 @@
       const qCari = (document.getElementById("cariSiswaHasil").value || "").trim().toLowerCase();
       const wadah = document.getElementById("wadah-tabel-hasil-per-kelas");
       const toolbarRekap = document.getElementById("toolbar-rekap-kelas");
+      const seksiMatriks = document.getElementById("seksi-matriks-jawaban-kelas");
 
       if (!kodeMapel) return;
 
@@ -2213,6 +2274,7 @@
 
       if (daftarNamaKelas.length === 0) {
         if (toolbarRekap) toolbarRekap.style.display = "none";
+        if (seksiMatriks) seksiMatriks.style.display = "none";
         rekapKelasAktif = null;
         wadah.innerHTML = `
           <div style="text-align:center; padding:24px; background:#fefce8; border:1px solid #fde047; border-radius:10px; color:#854d0e; font-weight:600;">
@@ -2313,23 +2375,244 @@
         ringkasanPerKelas
       };
 
+      const labelKelasToolbar = filterKelas === 'SEMUA' ? `Semua Kelas (${daftarNamaKelas.length} Kelas)` : `Kelas ${filterKelas}`;
+
       if (toolbarRekap) {
         toolbarRekap.style.display = "flex";
-        const labelKelasToolbar = filterKelas === 'SEMUA' ? `Semua Kelas (${daftarNamaKelas.length} Kelas)` : `Kelas ${filterKelas}`;
         document.getElementById("info-toolbar-rekap-kelas").innerHTML =
-          `📊 Rekapan Jawaban &amp; Skor: <b>${kodeMapel} - ${namaMapelTeks}</b> | ${labelKelasToolbar} (${totalPesertaSemua} Peserta)`;
+          `📊 Rekapan Skor: <b>${kodeMapel} - ${namaMapelTeks}</b> | ${labelKelasToolbar} (${totalPesertaSemua} Peserta)`;
+      }
+
+      if (seksiMatriks) {
+        seksiMatriks.style.display = "block";
+        document.getElementById("subinfo-matriks-kelas").innerHTML =
+          `Mapel: <b>${kodeMapel} - ${namaMapelTeks}</b> | Filter: <b>${labelKelasToolbar}</b>`;
+        if (cacheMatriksKelas && cacheMatriksKelas.kodeMapel === kodeMapel) {
+          renderMatriksJawabanHTML();
+        } else {
+          document.getElementById("wadah-matriks-jawaban-per-kelas").innerHTML = `
+            <div style="text-align:center; padding:20px; background:#ffffff; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b; font-size:13px;">
+              Klik tombol <b>"🔄 Muat Tabel Jawaban"</b> atau langsung klik <b>Print / Download Excel / Simpan ke Google Drive</b> untuk menampilkan tabel jawaban dan skor siswa per kelas.
+            </div>`;
+        }
       }
     }
 
-    // Mengambil rincian jawaban butir soal untuk seluruh siswa di kelas yang tampil
-    async function kumpulkanDetailJawabanPerKelas() {
+    // --- FUNGSI 1: REKAP SKOR PER KELAS (PRINT, EXCEL, GOOGLE DRIVE) ---
+    function cetakRekapPerKelas() {
+      if (!rekapKelasAktif) return;
+      const labelKelas = rekapKelasAktif.filterKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${rekapKelasAktif.filterKelas}`;
+      document.getElementById("subjudul-cetak-rekap").innerHTML =
+        `Mata Pelajaran: <b>${rekapKelasAktif.kodeMapel} — ${rekapKelasAktif.namaMapel}</b> | Filter: <b>${labelKelas}</b>`;
+      document.getElementById("tgl-cetak-rekap").innerText = "Dicetak: " + new Date().toLocaleString('id-ID');
+
+      document.body.classList.remove('mode-print-matriks');
+      document.body.classList.add('mode-print-rekap');
+      window.print();
+      document.body.classList.remove('mode-print-rekap');
+    }
+
+    function downloadExcelRekapPerKelas() {
+      if (!rekapKelasAktif) return;
+      const wb = XLSX.utils.book_new();
+      const { kodeMapel, namaMapel, ringkasanPerKelas } = rekapKelasAktif;
+
+      const barisGabungan = [
+        ["REKAPITULASI SKOR HASIL UJIAN PER KELAS - SMK NEGERI 1 PURWOASRI"],
+        ["Kode Mapel", kodeMapel, "Nama Mapel", namaMapel],
+        ["Tanggal Unduh", new Date().toLocaleString('id-ID')],
+        [],
+        ["No", "Kelas", "UserID", "Nama Peserta", "Status", "Pelanggaran", "Skor Akhir", "Catatan / Uraian", "Waktu Update"]
+      ];
+
+      let nomorUrutGlobal = 1;
+      ringkasanPerKelas.forEach(grup => {
+        grup.listSiswa.forEach(s => {
+          barisGabungan.push([
+            nomorUrutGlobal++,
+            grup.namaKelas,
+            s.userId,
+            s.nama,
+            s.status,
+            s.pelanggaran || 0,
+            s.skor,
+            s.keterangan || '',
+            s.update || '-'
+          ]);
+        });
+        barisGabungan.push(["", `Rata-rata Kelas ${grup.namaKelas}`, "", "", "", "", grup.rataRata, `Selesai: ${grup.jmlSelesai}/${grup.totalSiswa}`, ""]);
+        barisGabungan.push([]);
+      });
+
+      const wsGabungan = XLSX.utils.aoa_to_sheet(barisGabungan);
+      wsGabungan['!cols'] = [
+        { wch: 5 }, { wch: 15 }, { wch: 14 }, { wch: 28 },
+        { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 30 }, { wch: 20 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsGabungan, "Rekap_Skor_Semua");
+
+      ringkasanPerKelas.forEach(grup => {
+        const barisPerSheet = [
+          [`REKAP SKOR UJIAN KELAS ${grup.namaKelas} - SMK NEGERI 1 PURWOASRI`],
+          ["Mata Pelajaran", `${kodeMapel} - ${namaMapel}`, "Rata-rata Skor", grup.rataRata],
+          ["Total Peserta", grup.totalSiswa, "Selesai", grup.jmlSelesai],
+          [],
+          ["No", "UserID", "Nama Peserta", "Kelas", "Status", "Pelanggaran", "Skor Akhir", "Catatan / Uraian", "Waktu Update"]
+        ];
+
+        grup.listSiswa.forEach((s, i) => {
+          barisPerSheet.push([
+            i + 1,
+            s.userId,
+            s.nama,
+            grup.namaKelas,
+            s.status,
+            s.pelanggaran || 0,
+            s.skor,
+            s.keterangan || '',
+            s.update || '-'
+          ]);
+        });
+
+        const wsKelas = XLSX.utils.aoa_to_sheet(barisPerSheet);
+        wsKelas['!cols'] = [
+          { wch: 5 }, { wch: 14 }, { wch: 28 }, { wch: 15 },
+          { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 30 }, { wch: 20 }
+        ];
+        const namaSheet = grup.namaKelas.replace(/[\\/?*[\]:]/g, '_').slice(0, 31) || 'Kelas';
+        XLSX.utils.book_append_sheet(wb, wsKelas, namaSheet);
+      });
+
+      const suffixKelas = rekapKelasAktif.filterKelas === 'SEMUA' ? 'Semua_Kelas' : rekapKelasAktif.filterKelas;
+      XLSX.writeFile(wb, `Rekap_Skor_${kodeMapel}_${suffixKelas}.xlsx`);
+    }
+
+    async function simpanRekapKelasKeGoogleDrive() {
+      if (!rekapKelasAktif) return;
+      const { kodeMapel, namaMapel, filterKelas, ringkasanPerKelas } = rekapKelasAktif;
+      const labelKelas = filterKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${filterKelas}`;
+
+      const blokTabelHTML = ringkasanPerKelas.map(grup => {
+        const rows = grup.listSiswa.map((s, idx) => `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td><b>${s.userId}</b></td>
+            <td>${s.nama}</td>
+            <td style="text-align:center;">${grup.namaKelas}</td>
+            <td style="text-align:center;">${s.status}</td>
+            <td style="text-align:center; font-weight:bold;">${s.skor}</td>
+            <td>${s.keterangan || '-'}</td>
+            <td>${s.update || '-'}</td>
+          </tr>
+        `).join('');
+
+        return `
+          <div style="margin-bottom:18px; page-break-inside:avoid;">
+            <div style="background:#1e293b; color:#ffffff; padding:8px 12px; font-weight:bold; display:flex; justify-content:space-between;">
+              <span>KELAS: ${grup.namaKelas} (Peserta: ${grup.totalSiswa} | Selesai: ${grup.jmlSelesai})</span>
+              <span>Rata-rata Skor Kelas: ${grup.rataRata}</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;">No</th>
+                  <th>UserID</th>
+                  <th>Nama Peserta</th>
+                  <th>Kelas</th>
+                  <th>Status</th>
+                  <th>Skor</th>
+                  <th>Catatan</th>
+                  <th>Waktu Update</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>`;
+      }).join('');
+
+      const dokumenLengkap = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            body { font-family: Arial, sans-serif; font-size: 11.5px; color: #0f172a; padding: 16px; }
+            .kop { border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin-bottom: 14px; }
+            table { width: 100%; border-collapse: collapse; }
+            th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+            th { background: #f1f5f9; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <div class="kop">
+            <div style="font-size:11px; font-weight:bold; color:#475569;">PEMERINTAH PROVINSI JAWA TIMUR — DINAS PENDIDIKAN</div>
+            <div style="font-size:15px; font-weight:bold; color:#1e3a8a;">REKAPITULASI SKOR HASIL UJIAN PER KELAS — SMK NEGERI 1 PURWOASRI</div>
+            <div style="margin-top:4px;">Mata Pelajaran: <b>${kodeMapel} — ${namaMapel}</b> | Filter: <b>${labelKelas}</b> | Dicetak: ${new Date().toLocaleString('id-ID')}</div>
+          </div>
+          ${blokTabelHTML}
+        </body>
+        </html>`;
+
+      Swal.fire({
+        title: 'Menyimpan Rekapan Skor Per Kelas ke Google Drive...',
+        text: 'Mohon tunggu sebentar',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        const suffixKelas = filterKelas === 'SEMUA' ? 'Semua_Kelas' : filterKelas;
+        const res = await panggilGAS({
+          aksi: 'PORTAL_SIMPAN_DRIVE_HASIL',
+          judulFile: `Rekap_Skor_${kodeMapel}_${suffixKelas}`,
+          htmlKonten: dokumenLengkap
+        });
+
+        if (res.status === 'success') {
+          Swal.fire({
+            icon: 'success',
+            title: 'Tersimpan di Google Drive!',
+            html: `${res.pesan}<br><br><a href="${res.urlFile}" target="_blank" style="display:inline-block; padding:9px 16px; background:#2563eb; color:white; border-radius:8px; text-decoration:none; font-weight:bold;">📄 Buka File PDF di Drive</a>`
+          });
+        } else {
+          Swal.fire('Gagal', res.pesan || 'Gagal menyimpan ke Google Drive.', 'error');
+        }
+      } catch (err) {
+        Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
+      }
+    }
+
+    // --- FUNGSI 2: TABEL MATRIKS JAWABAN & SKOR SISWA PER KELAS ---
+    async function pastikanDataMatriksTersedia() {
+      if (!rekapKelasAktif) return false;
       const { kodeMapel, ringkasanPerKelas } = rekapKelasAktif;
       const semuaSiswa = ringkasanPerKelas.flatMap(g => g.listSiswa);
 
-      let daftarSoalMapel = [];
-      const petaJawabanPerSiswa = {};
+      if (
+        cacheMatriksKelas &&
+        cacheMatriksKelas.kodeMapel === kodeMapel &&
+        semuaSiswa.every(s => cacheMatriksKelas.petaJawabanPerSiswa[String(s.userId)] !== undefined)
+      ) {
+        renderMatriksJawabanHTML();
+        return true;
+      }
+
+      Swal.fire({
+        title: 'Memuat Tabel Jawaban & Skor Siswa...',
+        text: 'Mengambil rincian jawaban seluruh siswa per kelas',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      let daftarSoalMapel = (cacheMatriksKelas && cacheMatriksKelas.kodeMapel === kodeMapel)
+        ? cacheMatriksKelas.daftarSoalMapel
+        : [];
+      const petaJawabanPerSiswa = (cacheMatriksKelas && cacheMatriksKelas.kodeMapel === kodeMapel)
+        ? { ...cacheMatriksKelas.petaJawabanPerSiswa }
+        : {};
 
       await Promise.all(semuaSiswa.map(async (s) => {
+        if (petaJawabanPerSiswa[String(s.userId)] !== undefined && daftarSoalMapel.length > 0) return;
         try {
           const res = await panggilGAS({
             aksi: 'PORTAL_DETAIL_JAWABAN_SISWA',
@@ -2341,45 +2624,140 @@
               daftarSoalMapel = res.soal;
             }
             petaJawabanPerSiswa[String(s.userId)] = res.jawabanSiswa || {};
+          } else {
+            petaJawabanPerSiswa[String(s.userId)] = {};
           }
         } catch (e) {
           petaJawabanPerSiswa[String(s.userId)] = {};
         }
       }));
 
-      return { daftarSoalMapel, petaJawabanPerSiswa };
-    }
-
-    function cetakRekapPerKelas() {
-      if (!rekapKelasAktif) return;
-      const labelKelas = rekapKelasAktif.filterKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${rekapKelasAktif.filterKelas}`;
-      document.getElementById("subjudul-cetak-rekap").innerHTML =
-        `Mata Pelajaran: <b>${rekapKelasAktif.kodeMapel} — ${rekapKelasAktif.namaMapel}</b> | Filter: <b>${labelKelas}</b>`;
-      document.getElementById("tgl-cetak-rekap").innerText = "Dicetak: " + new Date().toLocaleString('id-ID');
-      window.print();
-    }
-
-    async function downloadExcelRekapPerKelas() {
-      if (!rekapKelasAktif) return;
-
-      Swal.fire({
-        title: 'Menyiapkan Rekap Jawaban & Skor Per Kelas...',
-        text: 'Mengambil rincian jawaban seluruh siswa per kelas',
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading()
-      });
-
-      const { daftarSoalMapel, petaJawabanPerSiswa } = await kumpulkanDetailJawabanPerKelas();
       Swal.close();
+      cacheMatriksKelas = { kodeMapel, daftarSoalMapel, petaJawabanPerSiswa };
+      renderMatriksJawabanHTML();
+      return true;
+    }
+
+    async function muatMatriksJawabanPerKelas() {
+      await pastikanDataMatriksTersedia();
+    }
+
+    function cekKecocokanJawabanMatriks(soalItem, jwbRaw) {
+      const tipe = String(soalItem.tipe || 'PG').toUpperCase();
+      const kunci = String(soalItem.kunci || '').trim().toUpperCase();
+      const jwb = String(jwbRaw || '').trim().toUpperCase();
+      if (tipe === 'URAIAN') return 'URAIAN';
+      if (!jwb || jwb === '-') return 'SALAH';
+
+      if (tipe === 'PGK') {
+        const arrK = kunci.split(',').map(x => x.trim()).filter(Boolean).sort().join(',');
+        const arrJ = jwb.split(',').map(x => x.trim()).filter(Boolean).sort().join(',');
+        return (arrK && arrK === arrJ) ? 'BENAR' : 'SALAH';
+      }
+      return (kunci && kunci === jwb) ? 'BENAR' : 'SALAH';
+    }
+
+    function renderMatriksJawabanHTML() {
+      if (!rekapKelasAktif || !cacheMatriksKelas) return;
+      const wadah = document.getElementById("wadah-matriks-jawaban-per-kelas");
+      const { daftarSoalMapel, petaJawabanPerSiswa } = cacheMatriksKelas;
+      const { ringkasanPerKelas } = rekapKelasAktif;
+
+      if (!daftarSoalMapel || daftarSoalMapel.length === 0) {
+        wadah.innerHTML = `<div style="text-align:center; padding:18px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; color:#dc2626; font-weight:600;">Data butir soal tidak ditemukan untuk mata pelajaran ini.</div>`;
+        return;
+      }
+
+      const thNomorSoal = daftarSoalMapel.map((s, i) => `<th style="text-align:center;">${s.no || (i + 1)}</th>`).join('');
+      const tdKunciSoal = daftarSoalMapel.map(s => `<th style="text-align:center; background:#dbeafe; color:#1e3a8a;">${String(s.kunci || '-').toUpperCase()}</th>`).join('');
+
+      wadah.innerHTML = ringkasanPerKelas.map(grup => {
+        const barisSiswa = grup.listSiswa.map((s, idx) => {
+          const jwbMap = petaJawabanPerSiswa[String(s.userId)] || {};
+          const selJawaban = daftarSoalMapel.map((soalItem, i) => {
+            const noKey = soalItem.no || (i + 1);
+            const jwb = String(jwbMap[noKey] || '-').trim();
+            const statusButir = cekKecocokanJawabanMatriks(soalItem, jwb);
+            if (statusButir === 'URAIAN') {
+              return `<td class="sel-jwb-uraian" title="${jwb.replace(/"/g, '&quot;')}">${jwb}</td>`;
+            }
+            const cls = statusButir === 'BENAR' ? 'sel-jwb-benar' : 'sel-jwb-salah';
+            return `<td class="${cls}">${jwb}</td>`;
+          }).join('');
+
+          return `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td><b>${s.userId}</b></td>
+              <td>${s.nama}</td>
+              <td style="text-align:center; font-weight:800; color:#1e3a8a;">${s.skor}</td>
+              ${selJawaban}
+            </tr>`;
+        }).join('');
+
+        return `
+          <div class="kartu-kelas-hasil">
+            <div class="header-kelas-hasil">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span class="badge-nama-kelas">MATRIKS JAWABAN KELAS: ${grup.namaKelas}</span>
+                <span class="info-stat-kelas">Jumlah Soal: <b>${daftarSoalMapel.length}</b> &bull; Peserta: <b>${grup.totalSiswa}</b></span>
+              </div>
+              <div class="badge-rata-kelas">
+                Rata-rata Skor Kelas: <b>${grup.rataRata}</b>
+              </div>
+            </div>
+            <div class="table-wrap" style="border:none; border-radius:0;">
+              <table class="tabel-matriks-jawaban">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="text-align:center;">No</th>
+                    <th rowspan="2">UserID</th>
+                    <th rowspan="2">Nama Peserta</th>
+                    <th rowspan="2" style="text-align:center;">Skor</th>
+                    <th colspan="${daftarSoalMapel.length}" style="text-align:center;">Nomor Butir Soal &amp; Jawaban Siswa (Hijau = Benar, Merah = Salah)</th>
+                  </tr>
+                  <tr>${thNomorSoal}</tr>
+                  <tr>
+                    <th colspan="4" style="text-align:right; background:#dbeafe; color:#1e3a8a;">KUNCI JAWABAN :</th>
+                    ${tdKunciSoal}
+                  </tr>
+                </thead>
+                <tbody>${barisSiswa}</tbody>
+              </table>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function cetakMatriksJawabanPerKelas() {
+      const siap = await pastikanDataMatriksTersedia();
+      if (!siap) return;
+
+      const labelKelas = rekapKelasAktif.filterKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${rekapKelasAktif.filterKelas}`;
+      document.getElementById("subjudul-cetak-matriks").innerHTML =
+        `Mata Pelajaran: <b>${rekapKelasAktif.kodeMapel} — ${rekapKelasAktif.namaMapel}</b> | Filter: <b>${labelKelas}</b>`;
+      document.getElementById("tgl-cetak-matriks").innerText = "Dicetak: " + new Date().toLocaleString('id-ID');
+
+      document.body.classList.remove('mode-print-rekap');
+      document.body.classList.add('mode-print-matriks');
+      window.print();
+      document.body.classList.remove('mode-print-matriks');
+    }
+
+    async function downloadExcelMatriksPerKelas() {
+      const siap = await pastikanDataMatriksTersedia();
+      if (!siap) return;
 
       const wb = XLSX.utils.book_new();
       const { kodeMapel, namaMapel, ringkasanPerKelas } = rekapKelasAktif;
+      const { daftarSoalMapel, petaJawabanPerSiswa } = cacheMatriksKelas;
+
       const headerNomorSoal = daftarSoalMapel.map((s, i) => `No.${s.no || (i + 1)}`);
       const barisKunci = daftarSoalMapel.map(s => String(s.kunci || '-').toUpperCase());
 
-      // Sheet 1: Rekap Gabungan Semua Kelas Terfilter (Skor + Jawaban Butir Soal)
+      // Sheet 1: Matriks Gabungan Semua Kelas
       const barisGabungan = [
-        ["REKAPITULASI JAWABAN & SKOR HASIL UJIAN PER KELAS - SMK NEGERI 1 PURWOASRI"],
+        ["TABEL JAWABAN & SKOR SISWA PER KELAS - SMK NEGERI 1 PURWOASRI"],
         ["Kode Mapel", kodeMapel, "Nama Mapel", namaMapel],
         ["Tanggal Unduh", new Date().toLocaleString('id-ID')],
         [],
@@ -2387,7 +2765,7 @@
         ["", "", "", "KUNCI JAWABAN", "", "", ...barisKunci]
       ];
 
-      let nomorUrutGlobal = 1;
+      let nomorGlobal = 1;
       ringkasanPerKelas.forEach(grup => {
         grup.listSiswa.forEach(s => {
           const jwbMap = petaJawabanPerSiswa[String(s.userId)] || {};
@@ -2397,7 +2775,7 @@
           });
 
           barisGabungan.push([
-            nomorUrutGlobal++,
+            nomorGlobal++,
             grup.namaKelas,
             s.userId,
             s.nama,
@@ -2415,12 +2793,12 @@
         { wch: 5 }, { wch: 15 }, { wch: 14 }, { wch: 26 },
         { wch: 13 }, { wch: 12 }, ...daftarSoalMapel.map(() => ({ wch: 8 }))
       ];
-      XLSX.utils.book_append_sheet(wb, wsGabungan, "Rekap_Semua_Kelas");
+      XLSX.utils.book_append_sheet(wb, wsGabungan, "Matriks_Semua_Kelas");
 
       // Sheet Terpisah untuk Setiap Kelas
       ringkasanPerKelas.forEach(grup => {
         const barisPerSheet = [
-          [`REKAP JAWABAN & SKOR KELAS ${grup.namaKelas} - SMK NEGERI 1 PURWOASRI`],
+          [`TABEL JAWABAN & SKOR KELAS ${grup.namaKelas} - SMK NEGERI 1 PURWOASRI`],
           ["Mata Pelajaran", `${kodeMapel} - ${namaMapel}`, "Rata-rata Skor", grup.rataRata],
           ["Total Peserta", grup.totalSiswa, "Selesai", grup.jmlSelesai],
           [],
@@ -2456,65 +2834,61 @@
       });
 
       const suffixKelas = rekapKelasAktif.filterKelas === 'SEMUA' ? 'Semua_Kelas' : rekapKelasAktif.filterKelas;
-      XLSX.writeFile(wb, `Rekap_Jawaban_Skor_${kodeMapel}_${suffixKelas}.xlsx`);
+      XLSX.writeFile(wb, `Tabel_Jawaban_Skor_${kodeMapel}_${suffixKelas}.xlsx`);
     }
 
-    async function simpanRekapKelasKeGoogleDrive() {
-      if (!rekapKelasAktif) return;
+    async function simpanMatriksKelasKeGoogleDrive() {
+      const siap = await pastikanDataMatriksTersedia();
+      if (!siap) return;
 
-      Swal.fire({
-        title: 'Menyimpan Rekapan Jawaban & Skor ke Google Drive...',
-        text: 'Mengompilasi data nilai dan jawaban siswa per kelas',
-        allowOutsideClick: false,
-        didOpen: () => Swal.showLoading()
-      });
-
-      const { daftarSoalMapel, petaJawabanPerSiswa } = await kumpulkanDetailJawabanPerKelas();
       const { kodeMapel, namaMapel, filterKelas, ringkasanPerKelas } = rekapKelasAktif;
+      const { daftarSoalMapel, petaJawabanPerSiswa } = cacheMatriksKelas;
       const labelKelas = filterKelas === 'SEMUA' ? 'Semua Kelas' : `Kelas ${filterKelas}`;
 
-      const blokTabelHTML = ringkasanPerKelas.map(grup => {
+      const thNomor = daftarSoalMapel.map((s, i) => `<th style="text-align:center;">${s.no || (i + 1)}</th>`).join('');
+      const tdKunci = daftarSoalMapel.map(s => `<th style="text-align:center; background:#dbeafe; color:#1e3a8a;">${String(s.kunci || '-').toUpperCase()}</th>`).join('');
+
+      const blokMatriksHTML = ringkasanPerKelas.map(grup => {
         const rows = grup.listSiswa.map((s, idx) => {
           const jwbMap = petaJawabanPerSiswa[String(s.userId)] || {};
-          const ringkasanButir = daftarSoalMapel.map((soalItem, i) => {
+          const tds = daftarSoalMapel.map((soalItem, i) => {
             const noKey = soalItem.no || (i + 1);
             const jwb = String(jwbMap[noKey] || '-').trim();
-            const kunci = String(soalItem.kunci || '').trim().toUpperCase();
-            const tipe = String(soalItem.tipe || 'PG').toUpperCase();
-            const isBenar = (tipe !== 'URAIAN') && (jwb.toUpperCase() === kunci);
-            const warna = tipe === 'URAIAN' ? '#92400e' : (isBenar ? '#15803d' : '#b91c1c');
-            return `<span style="color:${warna}; font-weight:bold;">${noKey}:${jwb}</span>`;
-          }).join(' ');
+            const st = cekKecocokanJawabanMatriks(soalItem, jwb);
+            if (st === 'URAIAN') return `<td style="background:#fef9c3; font-size:9px;">${jwb}</td>`;
+            const bg = st === 'BENAR' ? 'background:#dcfce7; color:#15803d; font-weight:bold;' : 'background:#fee2e2; color:#b91c1c;';
+            return `<td style="text-align:center; ${bg}">${jwb}</td>`;
+          }).join('');
 
           return `
             <tr>
               <td style="text-align:center;">${idx + 1}</td>
               <td><b>${s.userId}</b></td>
               <td>${s.nama}</td>
-              <td style="text-align:center;">${grup.namaKelas}</td>
-              <td style="text-align:center;">${s.status}</td>
-              <td style="text-align:center; font-weight:bold; font-size:12px;">${s.skor}</td>
-              <td style="font-size:9.5px; line-height:1.45;">${ringkasanButir || '-'}</td>
-            </tr>
-          `;
+              <td style="text-align:center; font-weight:bold;">${s.skor}</td>
+              ${tds}
+            </tr>`;
         }).join('');
 
         return `
           <div style="margin-bottom:18px; page-break-inside:avoid;">
-            <div style="background:#1e293b; color:#ffffff; padding:8px 12px; font-weight:bold; display:flex; justify-content:space-between;">
+            <div style="background:#1e293b; color:#ffffff; padding:7px 10px; font-weight:bold; display:flex; justify-content:space-between;">
               <span>KELAS: ${grup.namaKelas} (Peserta: ${grup.totalSiswa} | Selesai: ${grup.jmlSelesai})</span>
               <span>Rata-rata Skor Kelas: ${grup.rataRata}</span>
             </div>
             <table>
               <thead>
                 <tr>
-                  <th style="width:30px;">No</th>
-                  <th style="width:65px;">UserID</th>
-                  <th style="width:140px;">Nama Peserta</th>
-                  <th style="width:75px;">Kelas</th>
-                  <th style="width:70px;">Status</th>
-                  <th style="width:55px;">Skor</th>
-                  <th>Rekap Jawaban Butir Soal (Hijau = Benar, Merah = Salah)</th>
+                  <th rowspan="2" style="width:26px;">No</th>
+                  <th rowspan="2" style="width:55px;">UserID</th>
+                  <th rowspan="2" style="width:130px;">Nama Peserta</th>
+                  <th rowspan="2" style="width:45px;">Skor</th>
+                  <th colspan="${daftarSoalMapel.length}" style="text-align:center;">Jawaban Butir Soal</th>
+                </tr>
+                <tr>${thNomor}</tr>
+                <tr>
+                  <th colspan="4" style="text-align:right; background:#dbeafe; color:#1e3a8a;">KUNCI:</th>
+                  ${tdKunci}
                 </tr>
               </thead>
               <tbody>${rows}</tbody>
@@ -2522,35 +2896,43 @@
           </div>`;
       }).join('');
 
-      const dokumenLengkap = `
+      const dokumenMatriks = `
         <!DOCTYPE html>
         <html>
         <head>
           <meta charset="UTF-8">
           <style>
-            body { font-family: Arial, sans-serif; font-size: 11px; color: #0f172a; padding: 14px; }
-            .kop { border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin-bottom: 14px; }
+            @page { size: landscape; margin: 10mm; }
+            body { font-family: Arial, sans-serif; font-size: 10px; color: #0f172a; }
+            .kop { border-bottom: 2px solid #1e293b; padding-bottom: 6px; margin-bottom: 12px; }
             table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; vertical-align: top; }
+            th, td { border: 1px solid #cbd5e1; padding: 4px 5px; }
             th { background: #f1f5f9; font-weight: bold; }
           </style>
         </head>
         <body>
           <div class="kop">
-            <div style="font-size:11px; font-weight:bold; color:#475569;">PEMERINTAH PROVINSI JAWA TIMUR — DINAS PENDIDIKAN</div>
-            <div style="font-size:15px; font-weight:bold; color:#1e3a8a;">REKAPITULASI JAWABAN &amp; SKOR PER KELAS — SMK NEGERI 1 PURWOASRI</div>
-            <div style="margin-top:4px;">Mata Pelajaran: <b>${kodeMapel} — ${namaMapel}</b> | Filter: <b>${labelKelas}</b> | Dicetak: ${new Date().toLocaleString('id-ID')}</div>
+            <div style="font-size:10px; font-weight:bold; color:#475569;">PEMERINTAH PROVINSI JAWA TIMUR — DINAS PENDIDIKAN</div>
+            <div style="font-size:14px; font-weight:bold; color:#1e3a8a;">TABEL ANALISIS JAWABAN &amp; SKOR SISWA PER KELAS — SMK NEGERI 1 PURWOASRI</div>
+            <div style="margin-top:3px;">Mata Pelajaran: <b>${kodeMapel} — ${namaMapel}</b> | Filter: <b>${labelKelas}</b> | Dicetak: ${new Date().toLocaleString('id-ID')}</div>
           </div>
-          ${blokTabelHTML}
+          ${blokMatriksHTML}
         </body>
         </html>`;
+
+      Swal.fire({
+        title: 'Menyimpan Tabel Jawaban & Skor ke Google Drive...',
+        text: 'Mohon tunggu sebentar',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
 
       try {
         const suffixKelas = filterKelas === 'SEMUA' ? 'Semua_Kelas' : filterKelas;
         const res = await panggilGAS({
           aksi: 'PORTAL_SIMPAN_DRIVE_HASIL',
-          judulFile: `Rekap_Jawaban_Skor_${kodeMapel}_${suffixKelas}`,
-          htmlKonten: dokumenLengkap
+          judulFile: `Tabel_Jawaban_Skor_${kodeMapel}_${suffixKelas}`,
+          htmlKonten: dokumenMatriks
         });
 
         if (res.status === 'success') {
@@ -2567,6 +2949,7 @@
       }
     }
 
+    // --- FUNGSI 3: PREVIEW RINCIAN JAWABAN & SKOR PER SISWA (HANYA TOMBOL TUTUP PREVIEW) ---
     function tutupPreviewHasilSiswa() {
       const wadah = document.getElementById("wadah-hasil-ujian-siswa");
       if (wadah) wadah.style.display = "none";
