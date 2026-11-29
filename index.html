@@ -177,6 +177,7 @@
       border-radius: 14px;
       padding: 20px 24px;
       box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+      position: relative;
     }
     .header-ujian {
       display: flex;
@@ -200,25 +201,69 @@
     .timer-box.kritis { background: #dc2626; animation: kedip 1s infinite; }
     @keyframes kedip { 50% { opacity: 0.65; } }
 
-    .nav-nomor-grid {
+    /* NAVIGASI NOMOR SOAL OTOMATIS HIDE/SHOW (SLIDE DRAWER KANAN) */
+    .nav-drawer-container {
+      position: fixed;
+      top: 90px;
+      right: 0;
+      z-index: 90;
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 18px;
-      padding: 12px;
-      background: #f8fafc;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
+      align-items: flex-start;
+      transform: translateX(292px);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-drawer-container.terbuka {
+      transform: translateX(0);
+    }
+
+    .tab-toggle-nomor {
+      background: #1e3a8a;
+      color: #ffffff;
+      border: 2px solid #93c5fd;
+      border-right: none;
+      border-radius: 12px 0 0 12px;
+      padding: 13px 10px;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 11.5px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      letter-spacing: 0.6px;
+      box-shadow: -4px 6px 16px rgba(15, 23, 42, 0.28);
+      transition: background 0.2s;
+    }
+    .tab-toggle-nomor:hover {
+      background: #2563eb;
+    }
+
+    .panel-nomor-drawer {
+      width: 292px;
+      max-height: calc(100vh - 130px);
+      overflow-y: auto;
+      background: #ffffff;
+      border: 2px solid #2563eb;
+      border-right: none;
+      border-radius: 0 0 0 14px;
+      padding: 14px 16px;
+      box-shadow: -8px 12px 28px rgba(15, 23, 42, 0.32);
+    }
+
+    .nav-nomor-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin: 10px 0;
     }
     .btn-nomor {
-      width: 36px;
+      width: 100%;
       height: 36px;
       border-radius: 8px;
       border: 1.5px solid #cbd5e1;
-      background: white;
+      background: #f8fafc;
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
+      transition: all 0.15s;
     }
     .btn-nomor.aktif { border-color: #2563eb; background: #2563eb; color: white; }
     .btn-nomor.terjawab { background: #16a34a; border-color: #16a34a; color: white; }
@@ -280,10 +325,28 @@
       </div>
     </div>
 
-    <div style="font-size:12px; font-weight:700; color:#475569; margin-bottom:6px;">Navigasi Nomor Soal:</div>
-    <div id="nav-nomor-soal" class="nav-nomor-grid"></div>
+    <!-- PANEL NAVIGASI NOMOR SOAL OTOMATIS HIDE/SHOW -->
+    <div id="nav-drawer-box" class="nav-drawer-container"
+         onmouseenter="bukaDrawerNomor(true)"
+         onmouseleave="jadwalkanTutupDrawer(900)">
+      <button type="button" class="tab-toggle-nomor" onclick="toggleDrawerNomor()" title="Klik atau arahkan kursor untuk daftar soal">
+        🔢 DAFTAR SOAL (<span id="lbl-status-progres">0/0</span>)
+      </button>
+      <div class="panel-nomor-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+          <span style="font-size:13px; font-weight:800; color:#1e3a8a;">Navigasi Nomor Soal</span>
+          <button type="button" onclick="tutupDrawerNomor()" style="border:none; background:#e2e8f0; border-radius:6px; padding:3px 8px; cursor:pointer; font-weight:800;">✕</button>
+        </div>
+        <div id="nav-nomor-soal" class="nav-nomor-grid"></div>
+        <div style="display:flex; gap:10px; font-size:11px; color:#475569; border-top:1px solid #e2e8f0; padding-top:8px;">
+          <span><b style="color:#2563eb;">■</b> Aktif</span>
+          <span><b style="color:#16a34a;">■</b> Dijawab</span>
+          <span><b style="color:#94a3b8;">□</b> Kosong</span>
+        </div>
+      </div>
+    </div>
 
-    <div id="wadah-soal-aktif" class="kartu-soal-siswa"></div>
+    <div id="wadah-soal-aktif" class="kartu-soal-siswa" onclick="tutupDrawerNomor()"></div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:10px;">
       <button type="button" class="btn btn-secondary" id="btn-prev-soal" onclick="gantiNomorSoal(indeksSoalAktif - 1)">← Soal Sebelumnya</button>
@@ -308,6 +371,7 @@
     let intervalTimer = null;
     let sedangUjian = false;
     let kunciAntiCurangAktif = false;
+    let timerAutoHideDrawer = null;
 
     const HTML_KOP_DIALOG = `
       <div class="swal-kop">
@@ -319,6 +383,39 @@
           <div class="k4">Portal Ujian Berbasis Computer (CBT)</div>
         </div>
       </div>`;
+
+    // --- KONTROL OTOMATIS HIDE/SHOW NAVIGASI NOMOR SOAL ---
+    function bukaDrawerNomor(dariHover = false) {
+      clearTimeout(timerAutoHideDrawer);
+      const drawer = document.getElementById("nav-drawer-box");
+      if (drawer) drawer.classList.add("terbuka");
+      if (!dariHover) {
+        jadwalkanTutupDrawer(5000);
+      }
+    }
+
+    function tutupDrawerNomor() {
+      clearTimeout(timerAutoHideDrawer);
+      const drawer = document.getElementById("nav-drawer-box");
+      if (drawer) drawer.classList.remove("terbuka");
+    }
+
+    function toggleDrawerNomor() {
+      const drawer = document.getElementById("nav-drawer-box");
+      if (!drawer) return;
+      if (drawer.classList.contains("terbuka")) {
+        tutupDrawerNomor();
+      } else {
+        bukaDrawerNomor(false);
+      }
+    }
+
+    function jadwalkanTutupDrawer(delayMs = 900) {
+      clearTimeout(timerAutoHideDrawer);
+      timerAutoHideDrawer = setTimeout(() => {
+        tutupDrawerNomor();
+      }, delayMs);
+    }
 
     // --- ANIMASI PARTIKEL SIANG / MALAM ---
     function inisialisasiAnimasiSuasana() {
@@ -653,7 +750,7 @@
         Swal.close();
         pesertaAktif = json.peserta;
         daftarSoalUjian = json.soal || [];
-        jawabanSiswa = json.draftJawaban || {};
+        jawabanSiswa = (json.draftJawaban && !Array.isArray(json.draftJawaban)) ? json.draftJawaban : {};
         jumlahPelanggaran = Number(json.pelanggaran) || 0;
         waktuSelesaiTimestamp = Number(json.mapel.selesai);
         indeksSoalAktif = 0;
@@ -738,13 +835,25 @@
 
     function renderNavigasiNomor() {
       const nav = document.getElementById("nav-nomor-soal");
+      let terjawabCount = 0;
+
       nav.innerHTML = daftarSoalUjian.map((s, idx) => {
         const no = String(s.no);
         const sudahDijawab = jawabanSiswa[no] !== undefined && String(jawabanSiswa[no]).trim() !== "";
+        if (sudahDijawab) terjawabCount++;
+
         const clsAktif = idx === indeksSoalAktif ? "aktif" : "";
         const clsJawab = sudahDijawab ? "terjawab" : "";
-        return `<button type="button" class="btn-nomor ${clsAktif} ${clsJawab}" onclick="gantiNomorSoal(${idx})">${no}</button>`;
+        return `<button type="button" class="btn-nomor ${clsAktif} ${clsJawab}" onclick="pilihNomorDariDrawer(${idx})">${no}</button>`;
       }).join('');
+
+      const lblProg = document.getElementById("lbl-status-progres");
+      if (lblProg) lblProg.innerText = `${terjawabCount}/${daftarSoalUjian.length}`;
+    }
+
+    function pilihNomorDariDrawer(idxBaru) {
+      gantiNomorSoal(idxBaru);
+      tutupDrawerNomor();
     }
 
     function gantiNomorSoal(idxBaru) {
@@ -919,15 +1028,43 @@
       }
     }
 
-    // --- DETEKSI PINDAH TAB / KELUAR FULLSCREEN ---
+    // =====================================================================
+    // DETEKSI FOKUS LAYAR & SANKSI PELANGGARAN 2 TAHAP
+    // =====================================================================
+    document.addEventListener("keydown", e => {
+      if (!sedangUjian) return;
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && ["c", "v", "u", "t", "n", "w"].includes(e.key.toLowerCase())) ||
+        (e.altKey && e.key === "Tab")
+      ) {
+        e.preventDefault();
+      }
+    });
+
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && sedangUjian && kunciAntiCurangAktif) {
         catatPelanggaranSiswa("Meninggalkan layar ujian / berpindah tab");
       }
     });
 
+    window.addEventListener("blur", () => {
+      if (sedangUjian && kunciAntiCurangAktif) {
+        catatPelanggaranSiswa("Layar ujian tidak fokus (membuka aplikasi/jendela lain)");
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && sedangUjian && kunciAntiCurangAktif) {
+        catatPelanggaranSiswa("Keluar dari mode layar penuh (Fullscreen)");
+      }
+    });
+
     async function catatPelanggaranSiswa(keterangan) {
       kunciAntiCurangAktif = false;
+      sedangUjian = false;
+      if (intervalTimer) clearInterval(intervalTimer);
+
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
@@ -941,36 +1078,44 @@
           })
         });
         const json = await res.json();
-        jumlahPelanggaran = json.pelanggaranKe || (jumlahPelanggaran + 1);
-        document.getElementById("badge-pelanggaran").innerText = `Pelanggaran: ${jumlahPelanggaran}/2`;
+        jumlahPelanggaran = Number(json.pelanggaranKe) || (jumlahPelanggaran + 1);
 
-        if (jumlahPelanggaran >= 2) {
-          sedangUjian = false;
-          if (intervalTimer) clearInterval(intervalTimer);
-          if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-          document.getElementById("halaman-ujian").style.display = "none";
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        document.getElementById("halaman-ujian").style.display = "none";
 
-          await Swal.fire({
-            icon: 'error',
-            title: 'AKUN TERKUNCI!',
-            text: 'Anda melakukan pelanggaran ke-2. Hubungi proktor untuk membuka kunci akun Anda.',
-            allowOutsideClick: false
-          });
-          bukaDialogDaftarUjianHariIni();
-        } else {
+        if (jumlahPelanggaran === 1) {
           await Swal.fire({
             icon: 'warning',
-            title: 'Peringatan Pelanggaran (1/2)',
-            text: 'Dilarang meninggalkan halaman ujian! Pelanggaran berikutnya akan mengunci akun Anda.',
-            confirmButtonText: 'Saya Mengerti & Lanjutkan'
+            title: 'PERINGATAN PELANGGARAN KE-1!',
+            html: `Anda telah melakukan <b>1 kali pelanggaran</b> (${keterangan}).<br><br>
+                   ✅ <b>Jawaban sementara Anda telah disimpan.</b><br>
+                   🔒 Akun Anda otomatis <b>Logout</b>. Silakan login kembali untuk melanjutkan ujian.<br><br>
+                   <span style="color:#dc2626; font-weight:700;">Pelanggaran ke-2 akan menghapus seluruh jawaban dan mengunci akun Anda!</span>`,
+            confirmButtonText: 'Mengerti & Logout',
+            allowOutsideClick: false,
+            allowEscapeKey: false
           });
-          if (document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => {});
-          }
-          setTimeout(() => { kunciAntiCurangAktif = true; }, 1500);
+        } else {
+          jawabanSiswa = {};
+          await Swal.fire({
+            icon: 'error',
+            title: 'PELANGGARAN KE-2 — JAWABAN DIHAPUS!',
+            html: `Anda telah melakukan <b>pelanggaran ke-2</b> (${keterangan}).<br><br>
+                   ❌ <b>Seluruh jawaban Anda telah DIHAPUS permanen.</b><br>
+                   🚫 Akun Anda otomatis <b>Logout & Terkunci</b>. Hubungi Proktor untuk membuka kunci akun Anda.`,
+            confirmButtonText: 'Keluar',
+            allowOutsideClick: false,
+            allowEscapeKey: false
+          });
         }
+
+        pesertaAktif = null;
+        bukaDialogDaftarUjianHariIni();
       } catch (e) {
-        setTimeout(() => { kunciAntiCurangAktif = true; }, 1500);
+        pesertaAktif = null;
+        bukaDialogDaftarUjianHariIni();
       }
     }
   </script>
