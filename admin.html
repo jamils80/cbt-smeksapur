@@ -219,11 +219,11 @@
 
     .table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 11px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
     th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
     tr:hover { background: #f8fafc; }
 
-    .badge { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-block; }
     .bg-terkunci { background: #fee2e2; color: #b91c1c; }
     .bg-mengerjakan { background: #fef3c7; color: #b45309; }
     .bg-selesai { background: #dcfce7; color: #15803d; }
@@ -372,7 +372,51 @@
     .media-audio { width: 100%; max-width: 380px; height: 38px; display: block; }
     .media-video { width: 100%; max-width: 460px; max-height: 260px; border-radius: 8px; background: #000; display: block; }
 
-    /* --- GAYA TAB JAWABAN & SKOR SISWA --- */
+    /* --- GAYA TAB JAWABAN & SKOR SISWA (TABEL PER KELAS + PREVIEW) --- */
+    .kartu-kelas-hasil {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .header-kelas-hasil {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #ffffff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .badge-nama-kelas {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+    }
+    .info-stat-kelas {
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .badge-rata-kelas {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #f8fafc;
+    }
+    .badge-rata-kelas b {
+      color: #fde047;
+      font-size: 14px;
+    }
+
     .box-identitas-hasil {
       display: flex;
       justify-content: space-between;
@@ -459,7 +503,7 @@
       <button class="tab-btn khusus-admin" id="btn-tab-jadwal" onclick="bukaTab('tab-jadwal', this)">Jadwal & Token Ujian</button>
       <button class="tab-btn akses-guru" id="btn-tab-upload" onclick="bukaTab('tab-upload', this)">Input / Upload Soal</button>
       <button class="tab-btn akses-guru" id="btn-tab-cek-soal" onclick="bukaTab('tab-cek-soal', this)">Cek Bank Soal</button>
-      <button class="tab-btn akses-guru" id="btn-tab-hasil-siswa" onclick="bukaTab('tab-hasil-siswa', this); muatOpsiSiswaHasil();">📊 Jawaban & Skor Siswa</button>
+      <button class="tab-btn akses-guru" id="btn-tab-hasil-siswa" onclick="bukaTab('tab-hasil-siswa', this); onChangeMapelHasil();">📊 Jawaban & Skor Siswa</button>
       <button class="tab-btn khusus-admin" id="btn-tab-peserta" onclick="bukaTab('tab-peserta', this); muatDaftarPeserta();">👥 Kelola Peserta</button>
       <button class="tab-btn khusus-admin" id="btn-tab-akun" onclick="bukaTab('tab-akun', this)">Kelola Akun Guru/Admin</button>
     </div>
@@ -795,31 +839,49 @@
       </div>
     </div>
 
-    <!-- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA -->
+    <!-- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (TABEL PER KELAS + PREVIEW KUNCI & SKOR) -->
     <div id="tab-hasil-siswa" class="tab-content akses-guru">
-      <div class="form-grid no-print" style="margin-bottom:14px;">
+      <div class="form-grid no-print" style="margin-bottom:16px;">
         <div class="form-group">
           <label>1. Pilih Mata Pelajaran</label>
-          <select id="hasilTargetMapel" onchange="muatOpsiSiswaHasil()"></select>
+          <select id="hasilTargetMapel" onchange="onChangeMapelHasil()"></select>
         </div>
         <div class="form-group">
-          <label>2. Pilih Peserta / Siswa</label>
-          <select id="hasilTargetSiswa">
-            <option value="">-- Pilih Mata Pelajaran Terlebih Dahulu --</option>
+          <label>2. Filter Kelas</label>
+          <select id="filterKelasHasil" onchange="renderTabelHasilPerKelas()">
+            <option value="SEMUA">-- Semua Kelas --</option>
           </select>
         </div>
+        <div class="form-group">
+          <label>3. Cari Nama / UserID</label>
+          <input type="text" id="cariSiswaHasil" placeholder="Ketik Nama atau UserID..." onkeyup="renderTabelHasilPerKelas()">
+        </div>
         <div class="form-group" style="display:flex; align-items:flex-end;">
-          <button type="button" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="tampilkanDetailJawabanSiswa()">
-            🔍 Tampilkan Jawaban &amp; Skor
+          <button type="button" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;" onclick="muatDataPortal()">
+            ↻ Muat Ulang Skor
           </button>
         </div>
       </div>
 
-      <div id="wadah-hasil-ujian-siswa" style="display:none;">
-        <div class="no-print" style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <button type="button" class="btn btn-secondary" onclick="cetakHasilUjianSiswa()">🖨️ Print</button>
-          <button type="button" class="btn btn-success" onclick="downloadExcelHasilSiswa()">📥 Download Excel (.xlsx)</button>
-          <button type="button" class="btn btn-primary" onclick="simpanHasilKeGoogleDrive()">☁️ Simpan ke Google Drive</button>
+      <!-- WADAH TABEL REKAP SKOR PER KELAS -->
+      <div id="wadah-tabel-hasil-per-kelas" class="no-print">
+        <div style="text-align:center; padding:28px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b;">
+          Pilih <b>Mata Pelajaran</b> untuk menampilkan tabel hasil dan preview jawaban siswa per kelas.
+        </div>
+      </div>
+
+      <!-- PANEL PREVIEW LEMBAR JAWABAN SISWA VS KUNCI JAWABAN & SKOR -->
+      <div id="wadah-hasil-ujian-siswa" style="display:none; margin-top:22px; border:2px solid #2563eb; border-radius:14px; padding:18px; background:#ffffff; box-shadow:0 12px 30px rgba(37, 99, 235, 0.14);">
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:14px; padding-bottom:12px; border-bottom:1.5px solid #e2e8f0;">
+          <div style="font-weight:800; font-size:15px; color:#1e3a8a;">
+            👁️ Preview Lembar Jawaban, Kunci Jawaban &amp; Skor Siswa
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" onclick="cetakHasilUjianSiswa()">🖨️ Print</button>
+            <button type="button" class="btn btn-success" onclick="downloadExcelHasilSiswa()">📥 Download Excel (.xlsx)</button>
+            <button type="button" class="btn btn-primary" onclick="simpanHasilKeGoogleDrive()">☁️ Simpan ke Google Drive</button>
+            <button type="button" class="btn btn-danger" onclick="tutupPreviewHasilSiswa()">✕ Tutup Preview</button>
+          </div>
         </div>
 
         <div id="area-cetak-hasil">
@@ -1210,7 +1272,7 @@
 
         perbaruiDatalistKelas();
         isiDropdownMapel();
-        muatOpsiSiswaHasil();
+        onChangeMapelHasil();
         if (roleAktif === 'ADMIN') {
           renderTabelSesi();
           renderTabelMapel();
@@ -1296,6 +1358,7 @@
     function perbaruiDatalistKelas() {
       const setKelas = new Set();
       daftarPesertaGlobal.forEach(p => { if (p.kelas) setKelas.add(String(p.kelas).toUpperCase().trim()); });
+      dataSesiGlobal.forEach(s => { if (s.kelas && s.kelas !== '-') setKelas.add(String(s.kelas).toUpperCase().trim()); });
       dataMapelGlobal.forEach(m => {
         String(m.targetKelas || "").split(",").forEach(k => {
           const bersih = k.trim().toUpperCase();
@@ -1338,7 +1401,13 @@
 
       document.getElementById("uploadTargetMapel").innerHTML = opsiUpload || `<option value="">-- Tidak ada jadwal mapel untuk kelas ${kelasDipilih} --</option>`;
       document.getElementById("cekTargetMapel").innerHTML = opsiSemua;
-      document.getElementById("hasilTargetMapel").innerHTML = opsiSemua;
+
+      const hasilSelect = document.getElementById("hasilTargetMapel");
+      const valHasilLama = hasilSelect.value;
+      hasilSelect.innerHTML = opsiSemua;
+      if (valHasilLama && dataMapelGlobal.some(m => m.kode === valHasilLama)) {
+        hasilSelect.value = valHasilLama;
+      }
 
       if (roleAktif === 'ADMIN') {
         const filterEl = document.getElementById("filterMapel");
@@ -2065,34 +2134,162 @@
       }
     }
 
-    // --- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA ---
-    function muatOpsiSiswaHasil() {
+    // --- TAB 5: JAWABAN & SKOR HASIL UJIAN SISWA (TABEL PER KELAS + PREVIEW) ---
+    function onChangeMapelHasil() {
       const kodeMapel = document.getElementById("hasilTargetMapel").value;
-      const selectSiswa = document.getElementById("hasilTargetSiswa");
+      const selectKelas = document.getElementById("filterKelasHasil");
+      const wadahTabel = document.getElementById("wadah-tabel-hasil-per-kelas");
+      tutupPreviewHasilSiswa();
+
       if (!kodeMapel) {
-        selectSiswa.innerHTML = `<option value="">-- Pilih Mata Pelajaran --</option>`;
+        selectKelas.innerHTML = `<option value="SEMUA">-- Semua Kelas --</option>`;
+        wadahTabel.innerHTML = `
+          <div style="text-align:center; padding:28px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b;">
+            Pilih <b>Mata Pelajaran</b> untuk menampilkan tabel hasil dan preview jawaban siswa per kelas.
+          </div>`;
         return;
       }
 
       const pesertaMapel = dataSesiGlobal.filter(s => s.kodeMapel === kodeMapel);
-      if (pesertaMapel.length === 0) {
-        selectSiswa.innerHTML = `<option value="">Belum ada peserta pada mapel ini</option>`;
+      const daftarKelasUnik = [...new Set(
+        pesertaMapel.map(s => (s.kelas && s.kelas !== '-') ? String(s.kelas).trim().toUpperCase() : 'TANPA KELAS')
+      )].sort();
+
+      const kelasSebelumnya = selectKelas.value;
+      selectKelas.innerHTML = `<option value="SEMUA">Semua Kelas (${daftarKelasUnik.length} Kelas)</option>` +
+        daftarKelasUnik.map(kls => `<option value="${kls}">${kls}</option>`).join('');
+
+      if (kelasSebelumnya && (kelasSebelumnya === 'SEMUA' || daftarKelasUnik.includes(kelasSebelumnya))) {
+        selectKelas.value = kelasSebelumnya;
+      }
+
+      renderTabelHasilPerKelas();
+    }
+
+    function renderTabelHasilPerKelas() {
+      const kodeMapel = document.getElementById("hasilTargetMapel").value;
+      const filterKelas = document.getElementById("filterKelasHasil").value;
+      const qCari = (document.getElementById("cariSiswaHasil").value || "").trim().toLowerCase();
+      const wadah = document.getElementById("wadah-tabel-hasil-per-kelas");
+
+      if (!kodeMapel) return;
+
+      let pesertaMapel = dataSesiGlobal.filter(s => s.kodeMapel === kodeMapel);
+
+      if (qCari) {
+        pesertaMapel = pesertaMapel.filter(s =>
+          String(s.userId).toLowerCase().includes(qCari) ||
+          String(s.nama).toLowerCase().includes(qCari)
+        );
+      }
+
+      // Kelompokkan peserta berdasarkan Kelas
+      const grupPerKelas = {};
+      pesertaMapel.forEach(s => {
+        const kls = (s.kelas && s.kelas !== '-') ? String(s.kelas).trim().toUpperCase() : 'TANPA KELAS';
+        if (filterKelas !== 'SEMUA' && kls !== filterKelas) return;
+        if (!grupPerKelas[kls]) grupPerKelas[kls] = [];
+        grupPerKelas[kls].push(s);
+      });
+
+      const daftarNamaKelas = Object.keys(grupPerKelas).sort();
+
+      if (daftarNamaKelas.length === 0) {
+        wadah.innerHTML = `
+          <div style="text-align:center; padding:24px; background:#fefce8; border:1px solid #fde047; border-radius:10px; color:#854d0e; font-weight:600;">
+            Belum ada peserta ujian atau data yang cocok dengan filter pada mata pelajaran <b>${kodeMapel}</b>.
+          </div>`;
         return;
       }
 
-      selectSiswa.innerHTML = pesertaMapel.map(s =>
-        `<option value="${s.userId}">${s.userId} - ${s.nama} (${s.kelas}) | Skor: ${s.skor} [${s.status}]</option>`
-      ).join('');
+      wadah.innerHTML = daftarNamaKelas.map(namaKelas => {
+        const listSiswa = grupPerKelas[namaKelas].sort((a, b) =>
+          String(a.userId).localeCompare(String(b.userId), undefined, { numeric: true })
+        );
+
+        const totalSiswa = listSiswa.length;
+        const jmlSelesai = listSiswa.filter(x => x.status === 'SELESAI').length;
+        const skorValid = listSiswa.map(x => Number(x.skor)).filter(n => !isNaN(n));
+        const rataRata = skorValid.length > 0
+          ? (skorValid.reduce((acc, v) => acc + v, 0) / skorValid.length).toFixed(2)
+          : '-';
+
+        const barisRows = listSiswa.map((s, idx) => {
+          let badgeStatus = 'bg-mengerjakan';
+          if (s.status === 'SELESAI') badgeStatus = 'bg-selesai';
+          if (s.status === 'TERKUNCI') badgeStatus = 'bg-terkunci';
+
+          const skorTampil = (s.skor === '-' || s.skor === '')
+            ? `<span style="color:#94a3b8;">-</span>`
+            : `<b style="font-size:15px; color:${Number(s.skor) >= 75 ? '#15803d' : '#1e3a8a'};">${s.skor}</b>`;
+
+          const uidAman = String(s.userId).replace(/'/g, "\\'");
+          const mapelAman = String(kodeMapel).replace(/'/g, "\\'");
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><b>${s.userId}</b></td>
+              <td>${s.nama}</td>
+              <td><span style="background:#dbeafe; color:#1e3a8a; padding:3px 8px; border-radius:6px; font-weight:700;">${namaKelas}</span></td>
+              <td style="text-align:center;"><span class="badge ${badgeStatus}">${s.status}</span></td>
+              <td style="text-align:center;">${skorTampil}</td>
+              <td style="font-size:12px; color:#64748b;">${s.update || '-'}</td>
+              <td style="text-align:center; white-space:nowrap;">
+                <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;"
+                  onclick="tampilkanDetailJawabanSiswa('${mapelAman}', '${uidAman}')">
+                  👁️ Preview Jawaban &amp; Skor
+                </button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        return `
+          <div class="kartu-kelas-hasil">
+            <div class="header-kelas-hasil">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span class="badge-nama-kelas">KELAS: ${namaKelas}</span>
+                <span class="info-stat-kelas">Total Peserta: <b>${totalSiswa}</b> &bull; Selesai: <b>${jmlSelesai}</b></span>
+              </div>
+              <div class="badge-rata-kelas">
+                Rata-rata Skor Kelas: <b>${rataRata}</b>
+              </div>
+            </div>
+            <div class="table-wrap" style="border:none; border-radius:0;">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:45px;">No</th>
+                    <th>UserID</th>
+                    <th>Nama Peserta</th>
+                    <th>Kelas</th>
+                    <th style="text-align:center;">Status</th>
+                    <th style="text-align:center;">Skor</th>
+                    <th>Waktu Update</th>
+                    <th style="text-align:center; width:190px;">Preview &amp; Kunci</th>
+                  </tr>
+                </thead>
+                <tbody>${barisRows}</tbody>
+              </table>
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    async function tampilkanDetailJawabanSiswa() {
-      const kodeMapel = document.getElementById("hasilTargetMapel").value;
-      const userId = document.getElementById("hasilTargetSiswa").value;
+    function tutupPreviewHasilSiswa() {
+      const wadah = document.getElementById("wadah-hasil-ujian-siswa");
+      if (wadah) wadah.style.display = "none";
+      detailHasilAktif = null;
+    }
+
+    async function tampilkanDetailJawabanSiswa(kodeMapelParam, userIdParam) {
+      const kodeMapel = kodeMapelParam || document.getElementById("hasilTargetMapel").value;
+      const userId = userIdParam;
       if (!kodeMapel || !userId) {
         return Swal.fire('Pilih Data', 'Silakan pilih Mata Pelajaran dan Peserta Ujian terlebih dahulu.', 'warning');
       }
 
-      Swal.fire({ title: 'Memuat Lembar Jawaban Siswa...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: 'Memuat Lembar Jawaban & Kunci...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
         const res = await panggilGAS({
           aksi: 'PORTAL_DETAIL_JAWABAN_SISWA',
@@ -2107,6 +2304,7 @@
 
         detailHasilAktif = res;
         renderLembarHasilSiswa(res);
+        document.getElementById("wadah-hasil-ujian-siswa").scrollIntoView({ behavior: 'smooth', block: 'start' });
       } catch (err) {
         Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
       }
@@ -2244,7 +2442,10 @@
           <div class="kartu-preview-soal terpilih">
             <div class="header-kartu-preview">
               <span style="font-weight:800; font-size:14px; color:#0f172a;">Soal No. ${s.no || (idx + 1)} (${tipe})</span>
-              ${statusBadge}
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:12px; color:#475569;">Jawab: <b>${jwbSiswaRaw || '-'}</b> | Kunci: <b style="color:#15803d;">${kunciAsli || '-'}</b></span>
+                ${statusBadge}
+              </div>
             </div>
             <div class="teks-tanya-preview"><b>${s.no || (idx + 1)}.</b> ${formatMediaPreview(s.tanya)}</div>
             ${kontenOpsiHTML}
