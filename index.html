@@ -630,9 +630,14 @@
             ${HTML_KOP_DIALOG}
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
               <span style="font-size:13px; font-weight:800; color:#0f172a;">📅 ${tglText}</span>
-              <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="bukaDialogDaftarUjianHariIni()">
-                ↻ Muat Ulang Jadwal
-              </button>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="aktifkanLayarPenuh()">
+                  ⛶ Layar Penuh
+                </button>
+                <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="aktifkanLayarPenuh(); bukaDialogDaftarUjianHariIni();">
+                  ↻ Muat Ulang Jadwal
+                </button>
+              </div>
             </div>
             <p style="margin:0 0 12px 0; font-size:12.5px; color:#475569; text-align:left;">
               Pilih mata pelajaran yang sesuai dengan <b>Kelas</b> Anda untuk login:
@@ -655,7 +660,7 @@
         html: `
           ${HTML_KOP_DIALOG}
           <div style="padding:16px; color:#dc2626; font-weight:600; font-size:14px;">${pesan}</div>
-          <button type="button" class="btn btn-primary" onclick="bukaDialogDaftarUjianHariIni()">↻ Coba Lagi</button>
+          <button type="button" class="btn btn-primary" onclick="aktifkanLayarPenuh(); bukaDialogDaftarUjianHariIni();">↻ Coba Lagi</button>
         `
       });
     }
@@ -664,6 +669,9 @@
     // DIALOG 2: DIALOG LOGIN SISWA (SETELAH MEMILIH UJIAN)
     // =====================================================================
     function pilihUjianDariDialog(idx) {
+      // Picu layar penuh seketika saat siswa mengklik jadwal ujian
+      aktifkanLayarPenuh();
+
       const m = daftarMapelHariIni[idx];
       if (!m) return;
 
@@ -692,7 +700,7 @@
         html: `
           ${HTML_KOP_DIALOG}
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="bukaDialogDaftarUjianHariIni()">
+            <button type="button" class="btn btn-secondary" style="padding:6px 11px; font-size:12px;" onclick="aktifkanLayarPenuh(); bukaDialogDaftarUjianHariIni();">
               ← Ganti Ujian
             </button>
             <span style="font-size:12px; font-weight:800; color:#1e3a8a;">Dialog Login Peserta</span>
@@ -725,6 +733,9 @@
     }
 
     async function prosesLoginDariDialog() {
+      // Picu fullscreen SEKETIKA saat klik tombol sebelum proses async fetch
+      aktifkanLayarPenuh();
+
       if (!mapelTerpilih) return bukaDialogDaftarUjianHariIni();
 
       const elUser = document.getElementById("dlgUserId");
@@ -747,9 +758,6 @@
       btnLogin.disabled = true;
       btnLogin.innerText = "⏳ Memverifikasi Akun, Kelas & Token...";
 
-      // Picu fullscreen SEKETIKA saat klik tombol sebelum proses async fetch
-      aktifkanLayarPenuh();
-
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
@@ -765,7 +773,6 @@
         const json = await res.json();
 
         if (json.status !== "success") {
-          keluarLayarPenuh();
           btnLogin.disabled = false;
           btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
           boxErr.innerText = "❌ " + (json.pesan || "Login gagal.");
@@ -779,7 +786,6 @@
         const daftarTarget = targetRaw.split(",").map(k => k.trim()).filter(Boolean);
 
         if (targetRaw !== "SEMUA" && !daftarTarget.includes(kelasSiswa)) {
-          keluarLayarPenuh();
           btnLogin.disabled = false;
           btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
           boxErr.innerText = `❌ Akses Ditolak! Kelas Anda (${kelasSiswa || 'Belum Diatur'}) tidak terdaftar pada jadwal ujian ini (Khusus kelas: ${targetRaw}).`;
@@ -803,7 +809,6 @@
         mulaiSesiUjian(json.mapel.nama);
 
       } catch (err) {
-        keluarLayarPenuh();
         btnLogin.disabled = false;
         btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
         boxErr.innerText = "❌ Gagal terhubung ke server ujian.";
@@ -1129,7 +1134,7 @@
         const json = await res.json();
         jumlahPelanggaran = Number(json.pelanggaranKe) || (jumlahPelanggaran + 1);
 
-        keluarLayarPenuh();
+        // Jangan keluar dari fullscreen; langsung sembunyikan soal dan tampilkan dialog pelanggaran
         document.getElementById("halaman-ujian").style.display = "none";
 
         if (jumlahPelanggaran === 1) {
@@ -1140,9 +1145,13 @@
                    ✅ <b>Jawaban sementara Anda telah disimpan.</b><br>
                    🔒 Akun Anda otomatis <b>Logout</b>. Silakan login kembali untuk melanjutkan ujian.<br><br>
                    <span style="color:#dc2626; font-weight:700;">Pelanggaran ke-2 akan menghapus seluruh jawaban dan mengunci akun Anda!</span>`,
-            confirmButtonText: 'Mengerti & Logout',
+            confirmButtonText: 'Mengerti & Kembali ke Login',
             allowOutsideClick: false,
-            allowEscapeKey: false
+            allowEscapeKey: false,
+            preConfirm: () => {
+              // Masuk kembali ke layar penuh tepat saat tombol diklik
+              aktifkanLayarPenuh();
+            }
           });
         } else {
           jawabanSiswa = {};
@@ -1152,15 +1161,20 @@
             html: `Anda telah melakukan <b>pelanggaran ke-2</b> (${keterangan}).<br><br>
                    ❌ <b>Seluruh jawaban Anda telah DIHAPUS permanen.</b><br>
                    🚫 Akun Anda otomatis <b>Logout & Terkunci</b>. Hubungi Proktor untuk membuka kunci akun Anda.`,
-            confirmButtonText: 'Keluar',
+            confirmButtonText: 'Kembali ke Halaman Login',
             allowOutsideClick: false,
-            allowEscapeKey: false
+            allowEscapeKey: false,
+            preConfirm: () => {
+              // Masuk kembali ke layar penuh tepat saat tombol diklik
+              aktifkanLayarPenuh();
+            }
           });
         }
 
         pesertaAktif = null;
         bukaDialogDaftarUjianHariIni();
       } catch (e) {
+        document.getElementById("halaman-ujian").style.display = "none";
         pesertaAktif = null;
         bukaDialogDaftarUjianHariIni();
       }
