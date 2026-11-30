@@ -56,10 +56,7 @@
     }
 
     /* KARTU & TATA LETAK UTAMA */
-    .container {
-      max-width: 1180px;
-      margin: 0 auto;
-    }
+    .container { max-width: 1200px; margin: 0 auto; }
     .card {
       background: rgba(255, 255, 255, 0.96);
       border-radius: 16px;
@@ -139,6 +136,8 @@
     .btn-danger:hover { background: #b91c1c; }
     .btn-secondary { background: #e2e8f0; color: #334155; }
     .btn-secondary:hover { background: #cbd5e1; }
+    .btn-purple { background: #7c3aed; color: white; }
+    .btn-purple:hover { background: #6d28d9; }
 
     /* NAVIGASI TAB */
     .tab-bar {
@@ -150,7 +149,7 @@
       margin-bottom: 18px;
     }
     .tab-btn {
-      padding: 10px 16px;
+      padding: 10px 15px;
       border: 1.5px solid #cbd5e1;
       background: #f8fafc;
       color: #334155;
@@ -208,7 +207,6 @@
     .bg-terkunci { background: #fee2e2; color: #b91c1c; }
     .bg-nonaktif { background: #f1f5f9; color: #64748b; }
 
-    /* KARTU SOAL DI BANK SOAL */
     .kartu-soal-editor {
       border: 1.5px solid #cbd5e1;
       border-radius: 12px;
@@ -251,14 +249,8 @@
       padding-bottom: 6px;
       margin-bottom: 8px;
     }
-    .kop-kartu-kecil img {
-      width: 32px;
-      height: auto;
-    }
-    .tabel-info-kartu {
-      width: 100%;
-      border-collapse: collapse;
-    }
+    .kop-kartu-kecil img { width: 32px; height: auto; }
+    .tabel-info-kartu { width: 100%; border-collapse: collapse; }
     .tabel-info-kartu td {
       padding: 2.5px 4px;
       border: none;
@@ -286,20 +278,7 @@
       body.mode-print-rekap #area-cetak-rekap,
       body.mode-print-rekap #area-cetak-rekap * { visibility: visible; }
       body.mode-print-rekap #area-cetak-rekap {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-      }
-
-      body.mode-print-matriks * { visibility: hidden; }
-      body.mode-print-matriks #area-cetak-matriks,
-      body.mode-print-matriks #area-cetak-matriks * { visibility: visible; }
-      body.mode-print-matriks #area-cetak-matriks {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
+        position: absolute; left: 0; top: 0; width: 100%;
       }
 
       body.mode-print-kartu-peserta * { visibility: hidden; }
@@ -307,13 +286,8 @@
       body.mode-print-kartu-peserta #area-cetak-kartu-peserta * { visibility: visible; }
       body.mode-print-kartu-peserta #area-cetak-kartu-peserta {
         display: block !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        background: #ffffff !important;
-        padding: 0;
-        margin: 0;
+        position: absolute; left: 0; top: 0; width: 100%;
+        background: #ffffff !important; padding: 0; margin: 0;
       }
       body.mode-print-kartu-peserta .kotak-kredensial {
         background: #f1f5f9 !important;
@@ -330,7 +304,7 @@
   <canvas id="canvas-partikel"></canvas>
 
   <div class="container">
-    <!-- FORM LOGIN GURU / PROKTOR -->
+    <!-- FORM LOGIN GURU / ADMIN -->
     <div id="box-login-manajemen" class="card" style="max-width:460px; margin: 45px auto;">
       <div class="kop-sekolah">
         <img src="https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db" alt="Logo SMKN 1 Purwoasri">
@@ -338,13 +312,13 @@
           <div class="k1">PEMERINTAH PROVINSI JAWA TIMUR</div>
           <div class="k2">DINAS PENDIDIKAN</div>
           <div class="k3">SMK NEGERI 1 PURWOASRI</div>
-          <div class="k4">Portal Manajemen Ujian (Guru & Proktor)</div>
+          <div class="k4">Portal Manajemen Ujian (Admin & Guru)</div>
         </div>
       </div>
 
       <div style="margin-bottom:12px;">
-        <label class="lbl">Username Guru / Proktor</label>
-        <input type="text" id="loginUser" placeholder="Masukkan Username" onkeyup="if(event.key==='Enter') prosesLoginManajemen()">
+        <label class="lbl">Username / Nama Guru</label>
+        <input type="text" id="loginUser" placeholder="Contoh: admin atau nama guru" onkeyup="if(event.key==='Enter') prosesLoginManajemen()">
       </div>
       <div style="margin-bottom:16px;">
         <label class="lbl">Password</label>
@@ -365,57 +339,76 @@
             <div id="info-akun-login" style="font-size:12.5px; color:#475569;">SMK Negeri 1 Purwoasri</div>
           </div>
         </div>
-        <button type="button" class="btn btn-danger" onclick="logoutManajemen()">🚪 Keluar</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-purple" onclick="bukaDialogApiKey()">🤖 API Key Gemini</button>
+          <button type="button" class="btn btn-secondary" onclick="bukaDialogGantiPassword()">🔑 Ganti Password</button>
+          <button type="button" class="btn btn-danger" onclick="logoutManajemen()">🚪 Keluar</button>
+        </div>
       </div>
 
       <!-- MENU TAB -->
       <div class="tab-bar">
         <button type="button" class="tab-btn active" onclick="bukaTab('tab-mapel', this)">📅 Jadwal & Token Ujian</button>
-        <button type="button" class="tab-btn" onclick="bukaTab('tab-soal', this)">📝 Bank & Editor Soal</button>
-        <button type="button" class="tab-btn" id="btn-tab-peserta" onclick="bukaTab('tab-peserta', this); muatDaftarPeserta();">👥 Kelola Peserta</button>
-        <button type="button" class="tab-btn" onclick="bukaTab('tab-monitor', this)">📡 Pemantauan & Reset Sesi</button>
-        <button type="button" class="tab-btn" onclick="bukaTab('tab-nilai', this)">📊 Rekap & Koreksi Nilai</button>
-        <button type="button" class="tab-btn" onclick="bukaTab('tab-matriks', this)">📑 Matriks Jawaban Siswa</button>
+        <button type="button" class="tab-btn" onclick="bukaTab('tab-soal', this)">📝 Bank & Generator Soal</button>
+        <button type="button" class="tab-btn khusus-admin" onclick="bukaTab('tab-peserta', this); muatDaftarPeserta();">👥 Kelola Peserta</button>
+        <button type="button" class="tab-btn" onclick="bukaTab('tab-monitor', this)">📡 Pemantauan & Hasil Ujian</button>
+        <button type="button" class="tab-btn khusus-admin" onclick="bukaTab('tab-akun', this)">🛡️ Kelola Akun Guru/Admin</button>
       </div>
 
       <!-- ========================================================= -->
       <!-- TAB 1: JADWAL, TARGET KELAS & TOKEN UJIAN -->
       <!-- ========================================================= -->
       <div id="tab-mapel" class="tab-konten">
-        <div class="box-info">
-          <b>Pengaturan Mata Pelajaran & Jadwal Ujian:</b> Pilih mata pelajaran yang diampu untuk mengatur jadwal mulai/selesai, target kelas peserta, status aktif, atau menghasilkan <b>Token Ujian</b> baru.
-        </div>
+        <div id="panel-form-jadwal-admin" class="khusus-admin">
+          <div class="box-info">
+            <b>Pengaturan Jadwal & Token Ujian (Khusus Admin):</b> Pilih mata pelajaran yang sudah ada atau isi kode/nama mapel baru untuk menambah jadwal ujian.
+          </div>
 
-        <div class="form-grid">
-          <div>
-            <label class="lbl">Pilih Mata Pelajaran</label>
-            <select id="selMapelJadwal" onchange="isiFormJadwalDariMapel()"></select>
+          <div class="form-grid">
+            <div>
+              <label class="lbl">Pilih Mapel Tersedia (atau Baru)</label>
+              <select id="selMapelJadwal" onchange="isiFormJadwalDariMapel()">
+                <option value="">+ Tambah Mata Pelajaran Baru</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl">Kode Mapel</label>
+              <input type="text" id="inpKodeMapel" placeholder="Contoh: MTK-XI">
+            </div>
+            <div>
+              <label class="lbl">Nama Mata Pelajaran</label>
+              <input type="text" id="inpNamaMapel" placeholder="Contoh: Matematika Kelas XI">
+            </div>
+            <div>
+              <label class="lbl">Target Kelas (Pisahkan koma / SEMUA)</label>
+              <input type="text" id="inpTargetKelas" placeholder="Contoh: XI-TKJ-1, XI-TKJ-2 atau SEMUA">
+            </div>
+            <div>
+              <label class="lbl">Waktu Mulai Ujian</label>
+              <input type="datetime-local" id="inpWaktuMulai">
+            </div>
+            <div>
+              <label class="lbl">Waktu Selesai Ujian</label>
+              <input type="datetime-local" id="inpWaktuSelesai">
+            </div>
+            <div>
+              <label class="lbl">Token Ujian (6 Karakter)</label>
+              <input type="text" id="inpTokenMapel" style="text-transform:uppercase; font-weight:800;" placeholder="Contoh: SMK26A">
+            </div>
+            <div>
+              <label class="lbl">Status Jadwal</label>
+              <select id="selStatusMapel">
+                <option value="AKTIF">AKTIF</option>
+                <option value="NONAKTIF">NONAKTIF</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label class="lbl">Target Kelas (Pisahkan koma, atau ketik SEMUA)</label>
-            <input type="text" id="inpTargetKelas" placeholder="Contoh: XI-TKJ-1, XI-TKJ-2 atau SEMUA">
-          </div>
-          <div>
-            <label class="lbl">Waktu Mulai Ujian</label>
-            <input type="datetime-local" id="inpWaktuMulai">
-          </div>
-          <div>
-            <label class="lbl">Waktu Selesai Ujian</label>
-            <input type="datetime-local" id="inpWaktuSelesai">
-          </div>
-          <div>
-            <label class="lbl">Status Jadwal</label>
-            <select id="selStatusMapel">
-              <option value="AKTIF">AKTIF (Tampil di Portal Siswa)</option>
-              <option value="NONAKTIF">NONAKTIF (Disembunyikan)</option>
-            </select>
-          </div>
-        </div>
 
-        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
-          <button type="button" class="btn btn-primary" onclick="simpanJadwalMapel()">💾 Simpan Jadwal & Target Kelas</button>
-          <button type="button" class="btn btn-warning" onclick="buatTokenBaruMapel()">🔑 Generate Token Ujian Baru</button>
-          <button type="button" class="btn btn-secondary" onclick="muatDataMapelGuru()">↻ Refresh Daftar Mapel</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+            <button type="button" class="btn btn-primary" onclick="simpanJadwalMapel()">💾 Simpan Jadwal & Target Kelas</button>
+            <button type="button" class="btn btn-warning" onclick="acakTokenDiForm()">🎲 Acak Token Baru</button>
+            <button type="button" class="btn btn-secondary" onclick="muatUlangDashboard()">↻ Refresh Data</button>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -428,6 +421,7 @@
                 <th>Waktu Mulai</th>
                 <th>Waktu Selesai</th>
                 <th>Token Ujian</th>
+                <th>Jumlah Soal</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -437,22 +431,23 @@
       </div>
 
       <!-- ========================================================= -->
-      <!-- TAB 2: BANK & EDITOR SOAL -->
+      <!-- TAB 2: BANK & GENERATOR SOAL (MANUAL + GEMINI AI) -->
       <!-- ========================================================= -->
       <div id="tab-soal" class="tab-konten" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
           <div style="flex:1; min-width:240px;">
-            <label class="lbl">Pilih Mata Pelajaran untuk Kelola Soal</label>
+            <label class="lbl">Pilih Mata Pelajaran</label>
             <select id="selMapelSoal" onchange="muatDaftarSoalMapel()"></select>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-purple" onclick="bukaDialogGenerateGemini()">✨ Buat Soal Otomatis (Gemini AI)</button>
             <button type="button" class="btn btn-success" onclick="tambahItemSoalBaru()">➕ Tambah Butir Soal</button>
             <button type="button" class="btn btn-primary" onclick="simpanSemuaSoalMapel()">💾 Simpan Semua Soal ke Server</button>
           </div>
         </div>
 
         <div class="box-info" style="font-size:12.5px;">
-          💡 <b>Tips Media Soal:</b> Gunakan tag <code>[IMG:link_google_drive]</code> untuk gambar, <code>[AUDIO:link_google_drive]</code> untuk audio, atau <code>[VIDEO:link_google_drive]</code> untuk video. Pastikan file Google Drive dibagikan <i>"Siapa saja yang memiliki link"</i>.
+          💡 <b>Tips Media Soal:</b> Gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code> di dalam pertanyaan atau pilihan jawaban.
         </div>
 
         <div id="wadah-editor-soal">
@@ -465,7 +460,7 @@
       <!-- ========================================================= -->
       <div id="tab-peserta" class="tab-konten" style="display:none;">
         <div class="box-info">
-          <b>Tambah Peserta Baru / Import Massal:</b> Password 6 digit akan dibuat otomatis oleh sistem jika dikosongkan. Gunakan tombol <b>🖨️ Cetak Kartu Peserta (A4)</b> untuk mencetak kartu ujian (10 kartu per lembar kertas A4).
+          <b>Kelola Peserta & Cetak Kartu Ujian (A4):</b> Password 6 digit dibuat otomatis jika dikosongkan. Gunakan filter kelas lalu klik <b>🖨️ Cetak Kartu Peserta (A4)</b> untuk mencetak kartu ujian (10 kartu per lembar A4).
         </div>
 
         <!-- FORM TAMBAH SATU PESERTA -->
@@ -541,55 +536,19 @@
       </div>
 
       <!-- ========================================================= -->
-      <!-- TAB 4: PEMANTAUAN & RESET SESI UJIAN -->
+      <!-- TAB 4: PEMANTAUAN, HASIL UJIAN & RESET SESI -->
       <!-- ========================================================= -->
       <div id="tab-monitor" class="tab-konten" style="display:none;">
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
           <div style="flex:1; min-width:220px;">
-            <label class="lbl">Mata Pelajaran</label>
-            <select id="selMapelMonitor"></select>
+            <label class="lbl">Filter Mata Pelajaran</label>
+            <select id="selMapelMonitor" onchange="renderTabelMonitor()"></select>
           </div>
           <div style="min-width:180px;">
             <label class="lbl">Filter Kelas</label>
             <input type="text" id="filterKelasMonitor" placeholder="Semua / XI-TKJ-1" onkeyup="renderTabelMonitor()">
           </div>
-          <button type="button" class="btn btn-primary" onclick="muatDataMonitor()">📡 Muat Status Peserta</button>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>No</th>
-                <th>UserID</th>
-                <th>Nama Peserta</th>
-                <th>Kelas</th>
-                <th>Status Ujian</th>
-                <th>Pelanggaran</th>
-                <th>Aksi Proktor</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-monitor-peserta">
-              <tr><td colspan="7" style="text-align:center; color:#64748b;">Pilih mata pelajaran lalu klik Muat Status Peserta.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- ========================================================= -->
-      <!-- TAB 5: REKAP & KOREKSI NILAI -->
-      <!-- ========================================================= -->
-      <div id="tab-nilai" class="tab-konten" style="display:none;">
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
-          <div style="flex:1; min-width:220px;">
-            <label class="lbl">Mata Pelajaran</label>
-            <select id="selMapelNilai"></select>
-          </div>
-          <div style="min-width:180px;">
-            <label class="lbl">Filter Kelas</label>
-            <input type="text" id="filterKelasNilai" placeholder="Semua / XI-TKJ-1" onkeyup="renderTabelNilai()">
-          </div>
-          <button type="button" class="btn btn-primary" onclick="muatRekapNilai()">📊 Muat Rekap Nilai</button>
+          <button type="button" class="btn btn-primary" onclick="muatUlangDashboard()">↻ Refresh Status & Nilai</button>
           <button type="button" class="btn btn-success" onclick="cetakRekapNilai()">🖨️ Cetak Rekap Nilai</button>
         </div>
 
@@ -601,43 +560,66 @@
                 <th>UserID</th>
                 <th>Nama Peserta</th>
                 <th>Kelas</th>
-                <th>Waktu Submit</th>
-                <th>Skor Objektif</th>
-                <th>Skor Uraian</th>
-                <th>Nilai Akhir</th>
-                <th>Koreksi Uraian</th>
+                <th>Mapel</th>
+                <th>Status</th>
+                <th>Pelanggaran</th>
+                <th>Skor</th>
+                <th>Keterangan / Update</th>
+                <th>Aksi</th>
               </tr>
             </thead>
-            <tbody id="tbody-rekap-nilai">
-              <tr><td colspan="9" style="text-align:center; color:#64748b;">Pilih mata pelajaran lalu klik Muat Rekap Nilai.</td></tr>
-            </tbody>
+            <tbody id="tbody-monitor-peserta"></tbody>
           </table>
         </div>
       </div>
 
       <!-- ========================================================= -->
-      <!-- TAB 6: MATRIKS JAWABAN SISWA -->
+      <!-- TAB 5: KELOLA AKUN GURU & ADMIN (KHUSUS ADMIN) -->
       <!-- ========================================================= -->
-      <div id="tab-matriks" class="tab-konten" style="display:none;">
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;">
-          <div style="flex:1; min-width:220px;">
-            <label class="lbl">Mata Pelajaran</label>
-            <select id="selMapelMatriks"></select>
+      <div id="tab-akun" class="tab-konten" style="display:none;">
+        <div class="form-grid" style="background:#f8fafc; padding:14px; border-radius:12px; border:1px solid #e2e8f0; margin-bottom:16px;">
+          <div>
+            <label class="lbl">Username Login</label>
+            <input type="text" id="akunBaruUser" placeholder="Contoh: budi">
           </div>
-          <div style="min-width:180px;">
-            <label class="lbl">Filter Kelas</label>
-            <input type="text" id="filterKelasMatriks" placeholder="Semua / XI-TKJ-1" onkeyup="renderTabelMatriks()">
+          <div>
+            <label class="lbl">Nama Lengkap</label>
+            <input type="text" id="akunBaruNama" placeholder="Contoh: Budi Santoso, S.Pd">
           </div>
-          <button type="button" class="btn btn-primary" onclick="muatMatriksJawaban()">📑 Muat Matriks Jawaban</button>
-          <button type="button" class="btn btn-success" onclick="cetakMatriksJawaban()">🖨️ Cetak Matriks</button>
+          <div>
+            <label class="lbl">Password</label>
+            <input type="text" id="akunBaruPass" placeholder="Minimal 5 karakter">
+          </div>
+          <div>
+            <label class="lbl">Role / Hak Akses</label>
+            <select id="akunBaruRole">
+              <option value="GURU">GURU</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+          <div>
+            <label class="lbl">Gemini API Key (Opsional)</label>
+            <input type="text" id="akunBaruApi" placeholder="AIzaSy...">
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button type="button" class="btn btn-primary" style="width:100%;" onclick="tambahAkunAdminGuru()">➕ Tambah Akun</button>
+          </div>
         </div>
 
-        <div id="area-cetak-matriks" class="table-wrap">
-          <table id="tabel-matriks-jawaban">
-            <thead id="thead-matriks"></thead>
-            <tbody id="tbody-matriks">
-              <tr><td style="text-align:center; color:#64748b;">Pilih mata pelajaran lalu klik Muat Matriks Jawaban.</td></tr>
-            </tbody>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Username</th>
+                <th>Nama Lengkap</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>API Key Gemini</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-daftar-akun"></tbody>
           </table>
         </div>
       </div>
@@ -647,13 +629,11 @@
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwMuxMhxJ8DVJoHpAiZb0t8zaViGe6k7smeqgO99toHj7S6Me17LW2djpd5qI1rBnh-Sw/exec";
 
-    let akunManajemen = null;
-    let daftarMapelGuru = [];
+    let portalUserAktif = "";
+    let portalPassAktif = "";
+    let dataDashboard = { user: null, mapel: [], sesi: [], jumlahSoal: {}, daftarAkun: [] };
     let daftarSoalEditor = [];
     let daftarPesertaGlobal = [];
-    let dataMonitorGlobal = [];
-    let dataNilaiGlobal = [];
-    let dataMatriksGlobal = { soal: [], peserta: [] };
 
     // --- ANIMASI PARTIKEL SIANG / MALAM ---
     function inisialisasiAnimasiSuasana() {
@@ -711,58 +691,97 @@
 
     window.addEventListener("DOMContentLoaded", inisialisasiAnimasiSuasana);
 
+    // Helper memanggil GAS dengan menyertakan portalUser & portalPass otomatis
     async function panggilGAS(payload) {
+      const bodyKirim = Object.assign({
+        portalUser: portalUserAktif,
+        portalPass: portalPassAktif
+      }, payload);
+
       const res = await fetch(GAS_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(bodyKirim)
       });
       return await res.json();
     }
 
     // =====================================================================
-    // LOGIN & NAVIGASI TAB
+    // LOGIN & NAVIGASI DASHBOARD (SESUAI CODE.GS: PORTAL_INIT)
     // =====================================================================
     async function prosesLoginManajemen() {
-      const username = document.getElementById("loginUser").value.trim();
-      const password = document.getElementById("loginPass").value.trim();
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value.trim();
       const btn = document.getElementById("btn-login-mgmt");
 
-      if (!username || !password) {
-        return Swal.fire('Peringatan', 'Username dan Password wajib diisi.', 'warning');
+      if (!u || !p) {
+        return Swal.fire('Peringatan', 'Username / Nama Guru dan Password wajib diisi.', 'warning');
       }
 
       btn.disabled = true;
-      btn.innerText = "⏳ Memverifikasi...";
+      btn.innerText = "⏳ Memverifikasi Akun...";
+      portalUserAktif = u;
+      portalPassAktif = p;
 
       try {
-        const json = await panggilGAS({ aksi: "LOGIN_MANAJEMEN", username, password });
+        const json = await panggilGAS({ aksi: "PORTAL_INIT" });
         btn.disabled = false;
         btn.innerText = "🔐 Masuk ke Portal Manajemen";
 
         if (json.status !== "success") {
-          return Swal.fire('Login Gagal', json.pesan || 'Username atau password salah.', 'error');
+          portalUserAktif = "";
+          portalPassAktif = "";
+          return Swal.fire('Login Gagal', json.pesan || 'Username / Nama Guru atau Password salah!', 'error');
         }
 
-        akunManajemen = json.akun;
-        daftarMapelGuru = json.mapel || [];
+        dataDashboard = json;
+        terapkanDataDashboard();
 
         document.getElementById("box-login-manajemen").style.display = "none";
         document.getElementById("panel-utama-manajemen").style.display = "block";
-        document.getElementById("info-akun-login").innerText = `Login sebagai: ${akunManajemen.nama} (${akunManajemen.role})`;
-
-        isiDropdownMapel();
-        renderTabelMapel();
       } catch (e) {
         btn.disabled = false;
         btn.innerText = "🔐 Masuk ke Portal Manajemen";
-        Swal.fire('Error', 'Gagal terhubung ke server GAS.', 'error');
+        Swal.fire('Error', 'Gagal terhubung ke server Google Apps Script.', 'error');
       }
     }
 
+    async function muatUlangDashboard() {
+      Swal.fire({ title: 'Memuat data terbaru...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "PORTAL_INIT" });
+      Swal.close();
+      if (json.status === "success") {
+        dataDashboard = json;
+        terapkanDataDashboard();
+      }
+    }
+
+    function terapkanDataDashboard() {
+      const u = dataDashboard.user;
+      const isAdmin = u.role === "ADMIN";
+
+      document.getElementById("info-akun-login").innerHTML =
+        `Login sebagai: <b>${u.nama}</b> (<span style="color:#1d4ed8; font-weight:800;">${u.role}</span>) • Gemini API: ${u.punyaApiKey ? '✅ Terpasang' : '⚠️ Belum Diatur'}`;
+
+      document.querySelectorAll(".khusus-admin").forEach(el => {
+        el.style.display = isAdmin ? "" : "none";
+      });
+
+      const opsiMapel = dataDashboard.mapel.map(m => `<option value="${m.kode}">${m.kode} - ${m.nama}</option>`).join('');
+      document.getElementById("selMapelJadwal").innerHTML =
+        `<option value="">+ Tambah Mata Pelajaran Baru</option>` + opsiMapel;
+      document.getElementById("selMapelSoal").innerHTML = opsiMapel || `<option value="">-- Belum ada mapel --</option>`;
+      document.getElementById("selMapelMonitor").innerHTML =
+        `<option value="SEMUA">-- Semua Mata Pelajaran --</option>` + opsiMapel;
+
+      renderTabelMapel();
+      renderTabelMonitor();
+      if (isAdmin) renderTabelAkun();
+    }
+
     function logoutManajemen() {
-      akunManajemen = null;
-      daftarMapelGuru = [];
+      portalUserAktif = "";
+      portalPassAktif = "";
       document.getElementById("panel-utama-manajemen").style.display = "none";
       document.getElementById("box-login-manajemen").style.display = "block";
       document.getElementById("loginPass").value = "";
@@ -775,44 +794,88 @@
       if (btnEl) btnEl.classList.add("active");
     }
 
-    function isiDropdownMapel() {
-      const opsiHTML = daftarMapelGuru.map(m => `<option value="${m.kode}">${m.kode} - ${m.nama}</option>`).join('');
-      ["selMapelJadwal", "selMapelSoal", "selMapelMonitor", "selMapelNilai", "selMapelMatriks"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = opsiHTML || `<option value="">-- Tidak ada mapel --</option>`;
+    async function bukaDialogGantiPassword() {
+      const { value: passBaru } = await Swal.fire({
+        title: 'Ganti Password Akun',
+        input: 'password',
+        inputLabel: 'Masukkan password baru (minimal 5 karakter)',
+        showCancelButton: true,
+        confirmButtonText: 'Simpan Password'
       });
-      isiFormJadwalDariMapel();
-    }
+      if (!passBaru) return;
 
-    // =====================================================================
-    // TAB 1: JADWAL & TOKEN
-    // =====================================================================
-    async function muatDataMapelGuru() {
-      if (!akunManajemen) return;
-      Swal.fire({ title: 'Memuat data mapel...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "GET_MAPEL_GURU", username: akunManajemen.username, role: akunManajemen.role });
+      Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "PORTAL_GANTI_PASSWORD", passwordBaru: passBaru });
       Swal.close();
+
       if (json.status === "success") {
-        daftarMapelGuru = json.mapel || [];
-        isiDropdownMapel();
-        renderTabelMapel();
+        portalPassAktif = passBaru.trim();
+        Swal.fire('Berhasil', json.pesan, 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan, 'error');
       }
     }
 
+    async function bukaDialogApiKey() {
+      const { value: keyBaru } = await Swal.fire({
+        title: 'Pengaturan Gemini API Key',
+        input: 'text',
+        inputLabel: 'Tempel Gemini API Key Anda (AIzaSy...)',
+        inputPlaceholder: 'Kosongkan untuk menghapus API Key',
+        showCancelButton: true,
+        confirmButtonText: 'Simpan API Key'
+      });
+      if (keyBaru === undefined) return;
+
+      Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "PORTAL_SIMPAN_APIKEY", geminiApiKey: keyBaru });
+      Swal.close();
+
+      if (json.status === "success") {
+        await muatUlangDashboard();
+        Swal.fire('Berhasil', json.pesan, 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan, 'error');
+      }
+    }
+
+    // =====================================================================
+    // TAB 1: JADWAL & TOKEN (ADMIN_SIMPAN_MAPEL)
+    // =====================================================================
     function isiFormJadwalDariMapel() {
       const kode = document.getElementById("selMapelJadwal").value;
-      const m = daftarMapelGuru.find(x => x.kode === kode);
-      if (!m) return;
+      const m = dataDashboard.mapel.find(x => x.kode === kode);
+      if (!m) {
+        document.getElementById("inpKodeMapel").value = "";
+        document.getElementById("inpNamaMapel").value = "";
+        document.getElementById("inpTargetKelas").value = "SEMUA";
+        document.getElementById("inpWaktuMulai").value = "";
+        document.getElementById("inpWaktuSelesai").value = "";
+        acakTokenDiForm();
+        document.getElementById("selStatusMapel").value = "AKTIF";
+        return;
+      }
+      document.getElementById("inpKodeMapel").value = m.kode;
+      document.getElementById("inpNamaMapel").value = m.nama;
       document.getElementById("inpTargetKelas").value = m.targetKelas || "SEMUA";
       document.getElementById("inpWaktuMulai").value = String(m.mulai || "").replace(" ", "T").slice(0, 16);
       document.getElementById("inpWaktuSelesai").value = String(m.selesai || "").replace(" ", "T").slice(0, 16);
-      document.getElementById("selStatusMapel").value = (String(m.status || "NONAKTIF").toUpperCase() === "AKTIF") ? "AKTIF" : "NONAKTIF";
+      document.getElementById("inpTokenMapel").value = m.token !== "***" ? m.token : "";
+      document.getElementById("selStatusMapel").value = m.status === "AKTIF" ? "AKTIF" : "NONAKTIF";
+    }
+
+    function acakTokenDiForm() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let tok = "";
+      for (let i = 0; i < 6; i++) tok += chars.charAt(Math.floor(Math.random() * chars.length));
+      document.getElementById("inpTokenMapel").value = tok;
     }
 
     function renderTabelMapel() {
       const tbody = document.getElementById("tbody-daftar-mapel");
-      tbody.innerHTML = daftarMapelGuru.map(m => {
+      tbody.innerHTML = dataDashboard.mapel.map(m => {
         const isAktif = String(m.status).toUpperCase() === "AKTIF";
+        const jmlSoal = dataDashboard.jumlahSoal[m.kode] || 0;
         return `
           <tr>
             <td><b>${m.kode}</b></td>
@@ -821,55 +884,49 @@
             <td>${m.mulai || '-'}</td>
             <td>${m.selesai || '-'}</td>
             <td><code style="background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:6px; font-weight:800; font-size:13.5px;">${m.token || '-'}</code></td>
+            <td><b>${jmlSoal}</b> soal</td>
             <td><span class="badge ${isAktif ? 'bg-selesai' : 'bg-nonaktif'}">${m.status || 'NONAKTIF'}</span></td>
           </tr>`;
       }).join('');
     }
 
     async function simpanJadwalMapel() {
-      const kodeMapel = document.getElementById("selMapelJadwal").value;
+      const kodeDipilih = document.getElementById("selMapelJadwal").value;
+      const mapelLama = dataDashboard.mapel.find(x => x.kode === kodeDipilih);
+
+      const kode = document.getElementById("inpKodeMapel").value.trim().toUpperCase();
+      const nama = document.getElementById("inpNamaMapel").value.trim();
       const targetKelas = document.getElementById("inpTargetKelas").value.trim().toUpperCase() || "SEMUA";
       const mulaiRaw = document.getElementById("inpWaktuMulai").value;
       const selesaiRaw = document.getElementById("inpWaktuSelesai").value;
+      const token = document.getElementById("inpTokenMapel").value.trim().toUpperCase();
       const status = document.getElementById("selStatusMapel").value;
 
-      if (!kodeMapel || !mulaiRaw || !selesaiRaw) {
-        return Swal.fire('Lengkapi Data', 'Mata pelajaran, waktu mulai, dan waktu selesai wajib diisi.', 'warning');
+      if (!kode || !nama || !mulaiRaw || !selesaiRaw || !token) {
+        return Swal.fire('Data Belum Lengkap', 'Kode, Nama Mapel, Waktu Mulai, Waktu Selesai, dan Token wajib diisi.', 'warning');
       }
 
       const mulai = mulaiRaw.replace("T", " ") + ":00";
       const selesai = selesaiRaw.replace("T", " ") + ":00";
 
       Swal.fire({ title: 'Menyimpan jadwal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "UPDATE_JADWAL", kodeMapel, targetKelas, mulai, selesai, status });
+      const json = await panggilGAS({
+        aksi: "ADMIN_SIMPAN_MAPEL",
+        baris: mapelLama ? mapelLama.baris : null,
+        kode, nama, targetKelas, mulai, selesai, token, status
+      });
       Swal.close();
 
       if (json.status === "success") {
-        await muatDataMapelGuru();
-        Swal.fire('Berhasil', 'Jadwal dan target kelas berhasil diperbarui.', 'success');
+        await muatUlangDashboard();
+        Swal.fire('Berhasil', json.pesan, 'success');
       } else {
-        Swal.fire('Gagal', json.pesan || 'Gagal menyimpan jadwal.', 'error');
-      }
-    }
-
-    async function buatTokenBaruMapel() {
-      const kodeMapel = document.getElementById("selMapelJadwal").value;
-      if (!kodeMapel) return;
-
-      Swal.fire({ title: 'Membuat token baru...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "GENERATE_TOKEN", kodeMapel });
-      Swal.close();
-
-      if (json.status === "success") {
-        await muatDataMapelGuru();
-        Swal.fire('Token Baru Dibuat', `Token Ujian untuk <b>${kodeMapel}</b>:<br><br><span style="font-size:24px; font-weight:800; letter-spacing:2px; color:#1d4ed8;">${json.token}</span>`, 'success');
-      } else {
-        Swal.fire('Gagal', json.pesan || 'Gagal generate token.', 'error');
+        Swal.fire('Gagal', json.pesan, 'error');
       }
     }
 
     // =====================================================================
-    // TAB 2: BANK & EDITOR SOAL
+    // TAB 2: BANK & GENERATOR SOAL (PORTAL_LIHAT_SOAL, PORTAL_UPLOAD_SOAL, GEMINI)
     // =====================================================================
     async function muatDaftarSoalMapel() {
       const kodeMapel = document.getElementById("selMapelSoal").value;
@@ -878,7 +935,7 @@
       const wadah = document.getElementById("wadah-editor-soal");
       wadah.innerHTML = `<div style="text-align:center; padding:24px;">⏳ Memuat soal dari server...</div>`;
 
-      const json = await panggilGAS({ aksi: "GET_SOAL_ADMIN", kodeMapel });
+      const json = await panggilGAS({ aksi: "PORTAL_LIHAT_SOAL", kodeMapel });
       if (json.status !== "success") {
         wadah.innerHTML = `<div style="color:#dc2626; padding:16px;">Gagal memuat soal: ${json.pesan || ''}</div>`;
         return;
@@ -891,7 +948,7 @@
     function renderEditorSoal() {
       const wadah = document.getElementById("wadah-editor-soal");
       if (daftarSoalEditor.length === 0) {
-        wadah.innerHTML = `<div style="text-align:center; padding:24px; color:#64748b;">Belum ada soal untuk mata pelajaran ini. Klik <b>➕ Tambah Butir Soal</b>.</div>`;
+        wadah.innerHTML = `<div style="text-align:center; padding:24px; color:#64748b;">Belum ada soal untuk mata pelajaran ini. Klik <b>➕ Tambah Butir Soal</b> atau gunakan <b>✨ Buat Soal Otomatis (Gemini AI)</b>.</div>`;
         return;
       }
 
@@ -906,7 +963,6 @@
                 <option value="BS" ${s.tipe === 'BS' ? 'selected' : ''}>Benar / Salah (BS)</option>
                 <option value="URAIAN" ${s.tipe === 'URAIAN' ? 'selected' : ''}>Uraian / Esai</option>
               </select>
-              <input type="number" value="${s.bobot || 1}" min="1" style="width:75px;" title="Bobot Nilai" onchange="ubahFieldSoal(${idx}, 'bobot', this.value)">
               <button type="button" class="btn btn-danger" style="padding:7px 10px; font-size:12px;" onclick="hapusItemSoal(${idx})">🗑️ Hapus</button>
             </div>
           </div>
@@ -915,14 +971,14 @@
           <textarea rows="3" onchange="ubahFieldSoal(${idx}, 'tanya', this.value)">${s.tanya || ''}</textarea>
 
           <div class="form-grid" style="margin-top:10px;">
-            <div><label class="lbl">Opsi A / Pernyataan 1</label><input type="text" value="${(s.a || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'a', this.value)"></div>
-            <div><label class="lbl">Opsi B / Pernyataan 2</label><input type="text" value="${(s.b || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'b', this.value)"></div>
-            <div><label class="lbl">Opsi C / Pernyataan 3</label><input type="text" value="${(s.c || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'c', this.value)"></div>
-            <div><label class="lbl">Opsi D / Pernyataan 4</label><input type="text" value="${(s.d || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'd', this.value)"></div>
-            <div><label class="lbl">Opsi E / Pernyataan 5</label><input type="text" value="${(s.e || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'e', this.value)"></div>
+            <div><label class="lbl">Opsi A / Pernyataan 1</label><input type="text" value="${String(s.a || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'a', this.value)"></div>
+            <div><label class="lbl">Opsi B / Pernyataan 2</label><input type="text" value="${String(s.b || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'b', this.value)"></div>
+            <div><label class="lbl">Opsi C / Pernyataan 3</label><input type="text" value="${String(s.c || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'c', this.value)"></div>
+            <div><label class="lbl">Opsi D / Pernyataan 4</label><input type="text" value="${String(s.d || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'd', this.value)"></div>
+            <div><label class="lbl">Opsi E / Pernyataan 5</label><input type="text" value="${String(s.e || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'e', this.value)"></div>
             <div>
               <label class="lbl">Kunci Jawaban (PG: A | PGK: A,C | BS: B,S,B)</label>
-              <input type="text" value="${(s.kunci || '').replace(/"/g, '&quot;')}" style="font-weight:800; background:#fefce8;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">
+              <input type="text" value="${String(s.kunci || '').replace(/"/g, '&quot;')}" style="font-weight:800; background:#fefce8;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">
             </div>
           </div>
         </div>
@@ -930,25 +986,16 @@
     }
 
     function ubahFieldSoal(idx, field, val) {
-      if (!daftarSoalEditor[idx]) return;
-      daftarSoalEditor[idx][field] = val;
+      if (daftarSoalEditor[idx]) daftarSoalEditor[idx][field] = val;
     }
 
     function tambahItemSoalBaru() {
-      daftarSoalEditor.push({
-        no: daftarSoalEditor.length + 1,
-        tipe: "PG",
-        tanya: "",
-        a: "", b: "", c: "", d: "", e: "",
-        kunci: "A",
-        bobot: 1
-      });
+      daftarSoalEditor.push({ no: daftarSoalEditor.length + 1, tipe: "PG", tanya: "", a: "", b: "", c: "", d: "", e: "", kunci: "A" });
       renderEditorSoal();
     }
 
     function hapusItemSoal(idx) {
       daftarSoalEditor.splice(idx, 1);
-      daftarSoalEditor.forEach((s, i) => s.no = i + 1);
       renderEditorSoal();
     }
 
@@ -956,15 +1003,70 @@
       const kodeMapel = document.getElementById("selMapelSoal").value;
       if (!kodeMapel) return;
 
-      daftarSoalEditor.forEach((s, i) => s.no = i + 1);
-      Swal.fire({ title: 'Menyimpan semua soal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "SIMPAN_SOAL", kodeMapel, soal: daftarSoalEditor });
+      Swal.fire({ title: 'Menyimpan soal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({
+        aksi: "PORTAL_UPLOAD_SOAL",
+        kodeMapel,
+        daftarSoal: daftarSoalEditor,
+        timpaSoalLama: true
+      });
       Swal.close();
 
       if (json.status === "success") {
-        Swal.fire('Tersimpan!', `Berhasil menyimpan ${daftarSoalEditor.length} butir soal untuk ${kodeMapel}.`, 'success');
+        await muatUlangDashboard();
+        Swal.fire('Tersimpan!', json.pesan, 'success');
       } else {
-        Swal.fire('Gagal', json.pesan || 'Gagal menyimpan soal.', 'error');
+        Swal.fire('Gagal', json.pesan, 'error');
+      }
+    }
+
+    async function bukaDialogGenerateGemini() {
+      const kodeMapel = document.getElementById("selMapelSoal").value;
+      const m = dataDashboard.mapel.find(x => x.kode === kodeMapel);
+      if (!m) return Swal.fire('Pilih Mapel', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
+
+      const { value: formAI } = await Swal.fire({
+        title: `✨ Generator Soal Gemini AI (${m.nama})`,
+        width: '600px',
+        html: `
+          <div style="text-align:left;">
+            <label class="lbl">Tujuan Pembelajaran / Materi Pokok</label>
+            <textarea id="aiMateri" rows="3" style="width:100%; margin-bottom:10px;" placeholder="Contoh: Peserta didik mampu menganalisis konfigurasi VLAN dan routing statis pada jaringan komputer."></textarea>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
+              <div><label class="lbl">Jml PG</label><input type="number" id="aiPG" value="5" min="0"></div>
+              <div><label class="lbl">Jml PGK</label><input type="number" id="aiPGK" value="0" min="0"></div>
+              <div><label class="lbl">Jml B/S</label><input type="number" id="aiBS" value="0" min="0"></div>
+              <div><label class="lbl">Jml Uraian</label><input type="number" id="aiUR" value="0" min="0"></div>
+            </div>
+          </div>`,
+        showCancelButton: true,
+        confirmButtonText: '🚀 Generate Soal Sekarang',
+        preConfirm: () => ({
+          tujuanPembelajaran: document.getElementById('aiMateri').value.trim(),
+          jumlahPG: document.getElementById('aiPG').value,
+          jumlahPGK: document.getElementById('aiPGK').value,
+          jumlahBS: document.getElementById('aiBS').value,
+          jumlahUraian: document.getElementById('aiUR').value
+        })
+      });
+
+      if (!formAI) return;
+      if (!formAI.tujuanPembelajaran) return Swal.fire('Kosong', 'Tujuan pembelajaran / materi wajib diisi.', 'warning');
+
+      Swal.fire({ title: 'Gemini AI sedang menyusun soal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({
+        aksi: "PORTAL_GENERATE_GEMINI",
+        namaMapel: m.nama,
+        ...formAI
+      });
+      Swal.close();
+
+      if (json.status === "success" && Array.isArray(json.soal)) {
+        daftarSoalEditor = daftarSoalEditor.concat(json.soal);
+        renderEditorSoal();
+        Swal.fire('Berhasil!', `Gemini AI menghasilkan <b>${json.soal.length} soal</b>. Periksa hasilnya lalu klik <b>💾 Simpan Semua Soal ke Server</b>.`, 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan || 'Gagal membuat soal dengan Gemini AI.', 'error');
       }
     }
 
@@ -975,9 +1077,9 @@
       const tbody = document.getElementById("tbody-kelola-peserta");
       tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:18px;">⏳ Memuat daftar peserta...</td></tr>`;
 
-      const json = await panggilGAS({ aksi: "GET_DAFTAR_PESERTA" });
+      const json = await panggilGAS({ aksi: "ADMIN_GET_PESERTA" });
       if (json.status !== "success") {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#dc2626;">Gagal memuat data peserta.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#dc2626;">Gagal memuat data peserta: ${json.pesan || ''}</td></tr>`;
         return;
       }
 
@@ -1040,7 +1142,7 @@
             <td>${p.nama}</td>
             <td><span style="background:#dbeafe; color:#1e3a8a; padding:3px 8px; border-radius:6px; font-weight:700;">${p.kelas || '-'}</span></td>
             <td><span class="badge ${badgeCls}">${p.status}</span></td>
-            <td>${p.pelanggaran || '-'}</td>
+            <td>${p.pelanggaran || 0}</td>
             <td style="white-space:nowrap;">
               <button type="button" class="btn btn-warning" style="padding:6px 10px; font-size:11px;" onclick="editPesertaUjian(${p.baris})">✏️ Edit</button>
               <button type="button" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="hapusPesertaUjian(${p.baris}, '${String(p.nama).replace(/'/g, "\\'")}')">🗑️ Hapus</button>
@@ -1103,7 +1205,7 @@
 
       areaCetak.innerHTML = `<div class="grid-kartu-peserta-a4">${kartuHTML}</div>`;
 
-      document.body.classList.remove('mode-print-rekap', 'mode-print-matriks');
+      document.body.classList.remove('mode-print-rekap');
       document.body.classList.add('mode-print-kartu-peserta');
       window.print();
       document.body.classList.remove('mode-print-kartu-peserta');
@@ -1120,7 +1222,7 @@
       }
 
       Swal.fire({ title: 'Menambahkan peserta...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "TAMBAH_PESERTA", userId, nama, kelas, password });
+      const json = await panggilGAS({ aksi: "ADMIN_TAMBAH_PESERTA", userId, nama, kelas, password, status: "AKTIF" });
       Swal.close();
 
       if (json.status === "success") {
@@ -1139,21 +1241,21 @@
       if (!raw) return Swal.fire('Kosong', 'Tempel data peserta terlebih dahulu.', 'warning');
 
       const baris = raw.split(/\r?\n/).map(b => b.split('\t')).filter(cols => cols.length >= 2 && cols[0].trim() !== "");
-      const daftarBaru = baris.map(cols => ({
+      const daftarPeserta = baris.map(cols => ({
         userId: String(cols[0] || '').trim(),
         nama: String(cols[1] || '').trim(),
         kelas: String(cols[2] || '').trim().toUpperCase(),
         password: String(cols[3] || '').trim()
       }));
 
-      Swal.fire({ title: `Mengimpor ${daftarBaru.length} peserta...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "IMPORT_PESERTA", daftar: daftarBaru });
+      Swal.fire({ title: `Mengimpor ${daftarPeserta.length} peserta...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "ADMIN_UPLOAD_PESERTA_BULK", daftarPeserta });
       Swal.close();
 
       if (json.status === "success") {
         document.getElementById("txtImportPeserta").value = "";
         await muatDaftarPeserta();
-        Swal.fire('Import Selesai', `Berhasil menambahkan <b>${json.ditambahkan}</b> peserta baru.`, 'success');
+        Swal.fire('Import Selesai', json.pesan, 'success');
       } else {
         Swal.fire('Gagal', json.pesan || 'Gagal mengimpor peserta.', 'error');
       }
@@ -1167,6 +1269,8 @@
         title: `Edit Peserta (${p.userId})`,
         html: `
           <div style="text-align:left;">
+            <label class="lbl">UserID / NIS</label>
+            <input id="swalEditUserId" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${p.userId}">
             <label class="lbl">Nama Peserta</label>
             <input id="swalEditNama" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${p.nama}">
             <label class="lbl">Kelas</label>
@@ -1176,13 +1280,14 @@
             <label class="lbl">Status Akun</label>
             <select id="swalEditStatus" class="swal2-input" style="margin:4px 0 0 0; width:100%;">
               <option value="AKTIF" ${String(p.status).toUpperCase() === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
-              <option value="TERKUNCI" ${String(p.status).toUpperCase() === 'TERKUNCI' ? 'selected' : ''}>TERKUNCI</option>
+              <option value="BLOKIR" ${String(p.status).toUpperCase() !== 'AKTIF' ? 'selected' : ''}>BLOKIR</option>
             </select>
           </div>`,
         focusConfirm: false,
         showCancelButton: true,
         confirmButtonText: 'Simpan Perubahan',
         preConfirm: () => ({
+          userId: document.getElementById('swalEditUserId').value.trim(),
           nama: document.getElementById('swalEditNama').value.trim(),
           kelas: document.getElementById('swalEditKelas').value.trim().toUpperCase(),
           password: document.getElementById('swalEditPass').value.trim(),
@@ -1192,12 +1297,12 @@
 
       if (!formValues) return;
       Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "EDIT_PESERTA", baris, ...formValues });
+      const json = await panggilGAS({ aksi: "ADMIN_EDIT_PESERTA", baris, ...formValues });
       Swal.close();
 
       if (json.status === "success") {
         await muatDaftarPeserta();
-        Swal.fire('Tersimpan', 'Data peserta berhasil diperbarui.', 'success');
+        Swal.fire('Tersimpan', json.pesan, 'success');
       } else {
         Swal.fire('Gagal', json.pesan || 'Gagal memperbarui peserta.', 'error');
       }
@@ -1215,47 +1320,37 @@
       if (!konfirm.isConfirmed) return;
 
       Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "HAPUS_PESERTA", baris });
+      const json = await panggilGAS({ aksi: "ADMIN_HAPUS_PESERTA", baris });
       Swal.close();
 
       if (json.status === "success") {
         await muatDaftarPeserta();
-        Swal.fire('Terhapus', 'Peserta berhasil dihapus.', 'success');
+        Swal.fire('Terhapus', json.pesan, 'success');
       }
     }
 
     // =====================================================================
-    // TAB 4: PEMANTAUAN & RESET SESI UJIAN
+    // TAB 4: PEMANTAUAN, HASIL UJIAN & RESET SESI
     // =====================================================================
-    async function muatDataMonitor() {
-      const kodeMapel = document.getElementById("selMapelMonitor").value;
-      if (!kodeMapel) return;
-
-      const tbody = document.getElementById("tbody-monitor-peserta");
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px;">⏳ Memuat status ujian peserta...</td></tr>`;
-
-      const json = await panggilGAS({ aksi: "MONITOR_SESI", kodeMapel });
-      if (json.status !== "success") {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#dc2626;">Gagal memuat data pemantauan.</td></tr>`;
-        return;
-      }
-
-      dataMonitorGlobal = json.data || [];
-      renderTabelMonitor();
-    }
-
     function renderTabelMonitor() {
+      const kodeMapel = document.getElementById("selMapelMonitor").value;
       const filterKls = (document.getElementById("filterKelasMonitor")?.value || "").trim().toUpperCase();
-      const filtered = dataMonitorGlobal.filter(d => !filterKls || String(d.kelas || "").toUpperCase().includes(filterKls));
+      const isAdmin = dataDashboard.user?.role === "ADMIN";
+
+      const filtered = (dataDashboard.sesi || []).filter(s => {
+        if (kodeMapel !== "SEMUA" && s.kodeMapel !== kodeMapel) return false;
+        if (filterKls && !String(s.kelas || "").toUpperCase().includes(filterKls)) return false;
+        return true;
+      });
 
       const tbody = document.getElementById("tbody-monitor-peserta");
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b;">Tidak ada data peserta.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#64748b; padding:18px;">Belum ada sesi ujian peserta.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map((d, idx) => {
-        const st = String(d.statusSesi || 'BELUM MULAI').toUpperCase();
+      tbody.innerHTML = filtered.map((s, idx) => {
+        const st = String(s.status || '').toUpperCase();
         let cls = 'bg-nonaktif';
         if (st === 'MENGERJAKAN') cls = 'bg-aktif';
         else if (st === 'SELESAI') cls = 'bg-selesai';
@@ -1264,25 +1359,26 @@
         return `
           <tr>
             <td>${idx + 1}</td>
-            <td><b>${d.userId}</b></td>
-            <td>${d.nama}</td>
-            <td>${d.kelas || '-'}</td>
+            <td><b>${s.userId}</b></td>
+            <td>${s.nama}</td>
+            <td>${s.kelas || '-'}</td>
+            <td><b>${s.kodeMapel}</b></td>
             <td><span class="badge ${cls}">${st}</span></td>
-            <td>${d.pelanggaran || 0} / 2</td>
-            <td>
-              <button type="button" class="btn btn-warning" style="padding:6px 10px; font-size:11.5px;" onclick="resetSesiPeserta('${d.userId}', '${String(d.nama).replace(/'/g, "\\'")}')">
-                🔓 Buka Kunci / Reset Sesi
-              </button>
+            <td>${s.pelanggaran} / 2</td>
+            <td><b style="color:#15803d; font-size:14px;">${s.skor}</b></td>
+            <td style="font-size:11.5px;">${s.keterangan || '-'}<br><small style="color:#64748b;">${s.update || ''}</small></td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-primary" style="padding:5px 9px; font-size:11px;" onclick="lihatDetailJawabanSiswa('${s.kodeMapel}', '${s.userId}')">📄 Detail</button>
+              ${isAdmin ? `<button type="button" class="btn btn-warning" style="padding:5px 9px; font-size:11px;" onclick="resetSesiPeserta(${s.baris}, '${String(s.nama).replace(/'/g, "\\'")}')">🔓 Reset</button>` : ''}
             </td>
           </tr>`;
       }).join('');
     }
 
-    async function resetSesiPeserta(userId, nama) {
-      const kodeMapel = document.getElementById("selMapelMonitor").value;
+    async function resetSesiPeserta(baris, nama) {
       const konfirm = await Swal.fire({
         title: 'Buka Kunci / Reset Sesi?',
-        html: `Buka kunci & reset pelanggaran untuk <b>${nama} (${userId})</b> pada mapel <b>${kodeMapel}</b>?`,
+        html: `Buka kunci & reset pelanggaran ke 0 untuk <b>${nama}</b>?`,
         icon: 'question',
         showCancelButton: true,
         confirmButtonText: 'Ya, Reset Sesi'
@@ -1290,183 +1386,137 @@
       if (!konfirm.isConfirmed) return;
 
       Swal.fire({ title: 'Mereset sesi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "RESET_SESI_PESERTA", userId, kodeMapel });
+      const json = await panggilGAS({ aksi: "ADMIN_RESET_SESI", baris });
       Swal.close();
 
       if (json.status === "success") {
-        await muatDataMonitor();
-        Swal.fire('Berhasil', 'Sesi peserta berhasil dibuka kembali.', 'success');
+        await muatUlangDashboard();
+        Swal.fire('Berhasil', json.pesan, 'success');
       } else {
-        Swal.fire('Gagal', json.pesan || 'Gagal mereset sesi.', 'error');
+        Swal.fire('Gagal', json.pesan, 'error');
       }
     }
 
-    // =====================================================================
-    // TAB 5: REKAP & KOREKSI NILAI
-    // =====================================================================
-    async function muatRekapNilai() {
-      const kodeMapel = document.getElementById("selMapelNilai").value;
-      if (!kodeMapel) return;
+    async function lihatDetailJawabanSiswa(kodeMapel, userId) {
+      Swal.fire({ title: 'Memuat detail jawaban...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "PORTAL_DETAIL_JAWABAN_SISWA", kodeMapel, userId });
+      Swal.close();
 
-      const tbody = document.getElementById("tbody-rekap-nilai");
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:18px;">⏳ Memuat rekap nilai...</td></tr>`;
-
-      const json = await panggilGAS({ aksi: "REKAP_NILAI", kodeMapel });
       if (json.status !== "success") {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#dc2626;">Gagal memuat rekap nilai.</td></tr>`;
-        return;
+        return Swal.fire('Gagal', json.pesan || 'Detail tidak ditemukan.', 'error');
       }
 
-      dataNilaiGlobal = json.nilai || [];
-      renderTabelNilai();
-    }
+      const p = json.peserta;
+      const jwbMap = json.jawabanSiswa || {};
+      const rowsHTML = (json.soal || []).map(s => {
+        const j = String(jwbMap[String(s.no)] || '-');
+        return `
+          <tr>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${s.no}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;">${s.tipe}</td>
+            <td style="border:1px solid #cbd5e1; padding:6px;"><b>${j}</b></td>
+            <td style="border:1px solid #cbd5e1; padding:6px; color:#15803d;"><b>${s.kunci}</b></td>
+          </tr>`;
+      }).join('');
 
-    function renderTabelNilai() {
-      const filterKls = (document.getElementById("filterKelasNilai")?.value || "").trim().toUpperCase();
-      const filtered = dataNilaiGlobal.filter(n => !filterKls || String(n.kelas || "").toUpperCase().includes(filterKls));
-
-      const tbody = document.getElementById("tbody-rekap-nilai");
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#64748b;">Belum ada data nilai.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.map((n, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td><b>${n.userId}</b></td>
-          <td>${n.nama}</td>
-          <td>${n.kelas || '-'}</td>
-          <td>${n.waktuSubmit || '-'}</td>
-          <td>${n.skorObjektif ?? 0}</td>
-          <td>${n.skorUraian ?? 0}</td>
-          <td><b style="color:#15803d; font-size:14px;">${n.nilaiAkhir ?? 0}</b></td>
-          <td>
-            <button type="button" class="btn btn-primary" style="padding:6px 10px; font-size:11.5px;" onclick="bukaKoreksiUraian('${n.userId}', '${String(n.nama).replace(/'/g, "\\'")}')">
-              ✍️ Koreksi Uraian
-            </button>
-          </td>
-        </tr>`).join('');
-    }
-
-    async function bukaKoreksiUraian(userId, nama) {
-      const kodeMapel = document.getElementById("selMapelNilai").value;
-      Swal.fire({ title: 'Memuat jawaban uraian...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const json = await panggilGAS({ aksi: "GET_DETAIL_URAIAN", userId, kodeMapel });
-      Swal.close();
-
-      if (json.status !== "success" || !Array.isArray(json.uraian) || json.uraian.length === 0) {
-        return Swal.fire('Info', 'Tidak ada soal bertipe Uraian pada mata pelajaran ini.', 'info');
-      }
-
-      const formHTML = json.uraian.map((u, i) => `
-        <div style="text-align:left; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px;">
-          <div style="font-weight:800; font-size:12.5px; color:#1e3a8a;">No. ${u.no} (Bobot Maks: ${u.bobot})</div>
-          <div style="font-size:12.5px; margin:4px 0;"><b>Soal:</b> ${u.tanya}</div>
-          <div style="font-size:12.5px; background:#fff; padding:8px; border-radius:6px; border:1px solid #e2e8f0; margin:6px 0;">
-            <b>Jawaban Siswa:</b><br>${u.jawabanSiswa || '<i>(Tidak dijawab)</i>'}
+      Swal.fire({
+        title: `Hasil: ${p.nama} (${p.userId})`,
+        width: '650px',
+        html: `
+          <div style="text-align:left; font-size:13px; margin-bottom:10px;">
+            Kelas: <b>${p.kelas}</b> • Mapel: <b>${p.kodeMapel}</b> • Skor Objektif: <b style="color:#16a34a; font-size:15px;">${p.skor}</b>
           </div>
-          <label class="lbl">Beri Skor Uraian (0 – ${u.bobot}):</label>
-          <input type="number" class="inp-skor-uraian" data-no="${u.no}" min="0" max="${u.bobot}" step="0.5" value="${u.skorDiberikan || 0}">
-        </div>
-      `).join('');
-
-      const { isConfirmed } = await Swal.fire({
-        title: `Koreksi Uraian — ${nama}`,
-        width: '620px',
-        html: `<div style="max-height:420px; overflow-y:auto;">${formHTML}</div>`,
-        showCancelButton: true,
-        confirmButtonText: '💾 Simpan Nilai Uraian'
+          <div style="max-height:360px; overflow-y:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="border:1px solid #cbd5e1; padding:6px;">No</th>
+                  <th style="border:1px solid #cbd5e1; padding:6px;">Tipe</th>
+                  <th style="border:1px solid #cbd5e1; padding:6px;">Jawaban Siswa</th>
+                  <th style="border:1px solid #cbd5e1; padding:6px;">Kunci</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHTML}</tbody>
+            </table>
+          </div>`,
+        confirmButtonText: 'Tutup'
       });
-
-      if (!isConfirmed) return;
-
-      let totalSkorUraian = 0;
-      document.querySelectorAll(".inp-skor-uraian").forEach(inp => {
-        totalSkorUraian += Number(inp.value) || 0;
-      });
-
-      Swal.fire({ title: 'Menyimpan nilai uraian...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      const resSimpan = await panggilGAS({ aksi: "SIMPAN_NILAI_URAIAN", userId, kodeMapel, skorUraian: totalSkorUraian });
-      Swal.close();
-
-      if (resSimpan.status === "success") {
-        await muatRekapNilai();
-        Swal.fire('Tersimpan', 'Nilai uraian dan nilai akhir berhasil diperbarui.', 'success');
-      }
     }
 
     function cetakRekapNilai() {
-      document.body.classList.remove('mode-print-matriks', 'mode-print-kartu-peserta');
+      document.body.classList.remove('mode-print-kartu-peserta');
       document.body.classList.add('mode-print-rekap');
       window.print();
       document.body.classList.remove('mode-print-rekap');
     }
 
     // =====================================================================
-    // TAB 6: MATRIKS JAWABAN SISWA
+    // TAB 5: KELOLA AKUN GURU & ADMIN (ADMIN_TAMBAH_AKUN, EDIT, HAPUS)
     // =====================================================================
-    async function muatMatriksJawaban() {
-      const kodeMapel = document.getElementById("selMapelMatriks").value;
-      if (!kodeMapel) return;
-
-      const tbody = document.getElementById("tbody-matriks");
-      tbody.innerHTML = `<tr><td style="text-align:center; padding:18px;">⏳ Memuat matriks jawaban...</td></tr>`;
-
-      const json = await panggilGAS({ aksi: "GET_MATRIKS_JAWABAN", kodeMapel });
-      if (json.status !== "success") {
-        tbody.innerHTML = `<tr><td style="text-align:center; color:#dc2626;">Gagal memuat matriks jawaban.</td></tr>`;
-        return;
-      }
-
-      dataMatriksGlobal = { soal: json.soal || [], peserta: json.peserta || [] };
-      renderTabelMatriks();
-    }
-
-    function renderTabelMatriks() {
-      const thead = document.getElementById("thead-matriks");
-      const tbody = document.getElementById("tbody-matriks");
-      const filterKls = (document.getElementById("filterKelasMatriks")?.value || "").trim().toUpperCase();
-
-      const daftarNo = dataMatriksGlobal.soal;
-      const filteredPeserta = dataMatriksGlobal.peserta.filter(p => !filterKls || String(p.kelas || "").toUpperCase().includes(filterKls));
-
-      thead.innerHTML = `
-        <tr>
-          <th>No</th>
-          <th>UserID</th>
-          <th>Nama Peserta</th>
-          <th>Kelas</th>
-          ${daftarNo.map(s => `<th style="text-align:center;">${s.no}<br><small style="color:#16a34a;">(${s.kunci})</small></th>`).join('')}
-          <th>Nilai</th>
-        </tr>`;
-
-      if (filteredPeserta.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${daftarNo.length + 5}" style="text-align:center; color:#64748b;">Belum ada jawaban siswa.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filteredPeserta.map((p, idx) => `
+    function renderTabelAkun() {
+      const tbody = document.getElementById("tbody-daftar-akun");
+      tbody.innerHTML = (dataDashboard.daftarAkun || []).map((a, idx) => `
         <tr>
           <td>${idx + 1}</td>
-          <td><b>${p.userId}</b></td>
-          <td>${p.nama}</td>
-          <td>${p.kelas || '-'}</td>
-          ${daftarNo.map(s => {
-            const jwb = String((p.jawaban && p.jawaban[s.no]) || '-');
-            const benar = jwb.toUpperCase() === String(s.kunci || '').toUpperCase();
-            const warna = jwb === '-' ? '#94a3b8' : (benar ? '#15803d' : '#dc2626');
-            return `<td style="text-align:center; font-weight:700; color:${warna};">${jwb}</td>`;
-          }).join('')}
-          <td><b>${p.nilaiAkhir ?? 0}</b></td>
+          <td><b>${a.username}</b></td>
+          <td>${a.nama}</td>
+          <td><span class="badge ${a.role === 'ADMIN' ? 'bg-terkunci' : 'bg-aktif'}">${a.role}</span></td>
+          <td><span class="badge ${a.status === 'AKTIF' ? 'bg-selesai' : 'bg-nonaktif'}">${a.status}</span></td>
+          <td>${a.geminiApiKey ? '✅ Terpasang' : '-'}</td>
+          <td>
+            <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="hapusAkunAdminGuru(${a.baris}, '${a.nama}')">🗑️ Hapus</button>
+          </td>
         </tr>`).join('');
     }
 
-    function cetakMatriksJawaban() {
-      document.body.classList.remove('mode-print-rekap', 'mode-print-kartu-peserta');
-      document.body.classList.add('mode-print-matriks');
-      window.print();
-      document.body.classList.remove('mode-print-matriks');
+    async function tambahAkunAdminGuru() {
+      const username = document.getElementById("akunBaruUser").value.trim();
+      const nama = document.getElementById("akunBaruNama").value.trim();
+      const password = document.getElementById("akunBaruPass").value.trim();
+      const roleBaru = document.getElementById("akunBaruRole").value;
+      const geminiApiKey = document.getElementById("akunBaruApi").value.trim();
+
+      if (!username || !nama || !password) {
+        return Swal.fire('Data Kurang', 'Username, Nama Lengkap, dan Password wajib diisi.', 'warning');
+      }
+
+      Swal.fire({ title: 'Menambahkan akun...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "ADMIN_TAMBAH_AKUN", username, nama, password, roleBaru, geminiApiKey });
+      Swal.close();
+
+      if (json.status === "success") {
+        document.getElementById("akunBaruUser").value = "";
+        document.getElementById("akunBaruNama").value = "";
+        document.getElementById("akunBaruPass").value = "";
+        document.getElementById("akunBaruApi").value = "";
+        await muatUlangDashboard();
+        Swal.fire('Berhasil', json.pesan, 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan, 'error');
+      }
+    }
+
+    async function hapusAkunAdminGuru(baris, nama) {
+      const konfirm = await Swal.fire({
+        title: 'Hapus Akun?',
+        html: `Yakin ingin menghapus akun <b>${nama}</b>?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Ya, Hapus'
+      });
+      if (!konfirm.isConfirmed) return;
+
+      Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "ADMIN_HAPUS_AKUN", baris });
+      Swal.close();
+
+      if (json.status === "success") {
+        await muatUlangDashboard();
+        Swal.fire('Terhapus', json.pesan, 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan, 'error');
+      }
     }
   </script>
 </body>
