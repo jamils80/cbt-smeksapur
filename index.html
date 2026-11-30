@@ -138,6 +138,12 @@
     }
     .dialog-input:focus { outline: none; border-color: #2563eb; }
 
+    /* MASKING PASSWORD TANPA MEMICU CHROME PASSWORD MANAGER */
+    .input-sandi-aman {
+      -webkit-text-security: disc;
+      text-security: disc;
+    }
+
     .box-mapel-terpilih {
       background: linear-gradient(135deg, #eff6ff, #dbeafe);
       border: 1.5px solid #93c5fd;
@@ -368,6 +374,7 @@
     let indeksSoalAktif = 0;
     let jumlahPelanggaran = 0;
     let waktuSelesaiTimestamp = 0;
+    let waktuMulaiSesi = 0;
     let intervalTimer = null;
     let sedangUjian = false;
     let kunciAntiCurangAktif = false;
@@ -674,9 +681,9 @@
           </div>
 
           <div style="text-align:left;">
-            <input type="text" id="dlgUserId" class="dialog-input" placeholder="Masukkan User ID / NIS" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
-            <input type="password" id="dlgPassword" class="dialog-input" placeholder="Masukkan Password" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
-            <input type="text" id="dlgToken" class="dialog-input" placeholder="TOKEN UJIAN DARI PENGAWAS" style="text-transform:uppercase; font-weight:700; letter-spacing:1px;" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
+            <input type="text" id="dlgUserId" class="dialog-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan User ID / NIS" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
+            <input type="text" id="dlgPassword" class="dialog-input input-sandi-aman" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan Password" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
+            <input type="text" id="dlgToken" class="dialog-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TOKEN UJIAN DARI PENGAWAS" style="text-transform:uppercase; font-weight:700; letter-spacing:1px;" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
           </div>
 
           <div id="dlg-pesan-error" style="display:none; background:#fee2e2; color:#b91c1c; padding:9px 12px; border-radius:8px; font-size:12.5px; font-weight:600; margin-bottom:10px; text-align:left;"></div>
@@ -695,9 +702,13 @@
     async function prosesLoginDariDialog() {
       if (!mapelTerpilih) return bukaDialogDaftarUjianHariIni();
 
-      const userId = document.getElementById("dlgUserId").value.trim();
-      const password = document.getElementById("dlgPassword").value.trim();
-      const tokenInput = document.getElementById("dlgToken").value.trim().toUpperCase();
+      const elUser = document.getElementById("dlgUserId");
+      const elPass = document.getElementById("dlgPassword");
+      const elToken = document.getElementById("dlgToken");
+
+      const userId = elUser.value.trim();
+      const password = elPass.value.trim();
+      const tokenInput = elToken.value.trim().toUpperCase();
       const boxErr = document.getElementById("dlg-pesan-error");
       const btnLogin = document.getElementById("btn-proses-login");
 
@@ -746,7 +757,11 @@
           return;
         }
 
-        // Login Berhasil -> Tutup Dialog & Masuk Mode Ujian Fullscreen
+        // Bersihkan input kredensial sebelum menutup dialog agar Chrome tidak menyimpan sandi
+        elUser.value = "";
+        elPass.value = "";
+        elToken.value = "";
+
         Swal.close();
         pesertaAktif = json.peserta;
         daftarSoalUjian = json.soal || [];
@@ -771,6 +786,7 @@
     function mulaiSesiUjian(namaMapel) {
       sedangUjian = true;
       kunciAntiCurangAktif = false;
+      waktuMulaiSesi = Date.now();
 
       const elem = document.documentElement;
       if (elem.requestFullscreen) {
@@ -788,9 +804,12 @@
       tampilkanSoal(0);
       jalankanTimerUjian();
 
+      // Masa jeda 5 detik agar transisi fullscreen awal tidak terhitung pelanggaran
       setTimeout(() => {
-        kunciAntiCurangAktif = true;
-      }, 2500);
+        if (sedangUjian) {
+          kunciAntiCurangAktif = true;
+        }
+      }, 5000);
     }
 
     function jalankanTimerUjian() {
@@ -1042,20 +1061,26 @@
       }
     });
 
+    function bolehCatatPelanggaran() {
+      if (!sedangUjian || !kunciAntiCurangAktif) return false;
+      if (Date.now() - waktuMulaiSesi < 5000) return false;
+      return true;
+    }
+
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden && sedangUjian && kunciAntiCurangAktif) {
+      if (document.hidden && bolehCatatPelanggaran()) {
         catatPelanggaranSiswa("Meninggalkan layar ujian / berpindah tab");
       }
     });
 
     window.addEventListener("blur", () => {
-      if (sedangUjian && kunciAntiCurangAktif) {
+      if (bolehCatatPelanggaran()) {
         catatPelanggaranSiswa("Layar ujian tidak fokus (membuka aplikasi/jendela lain)");
       }
     });
 
     document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && sedangUjian && kunciAntiCurangAktif) {
+      if (!document.fullscreenElement && bolehCatatPelanggaran()) {
         catatPelanggaranSiswa("Keluar dari mode layar penuh (Fullscreen)");
       }
     });
