@@ -360,15 +360,18 @@
       <!-- ========================================================= -->
       <div id="tab-mapel" class="tab-konten">
         <div id="panel-form-jadwal-admin" class="khusus-admin">
-          <div class="box-info">
-            <b>Pengaturan Jadwal & Token Ujian (Khusus Admin):</b> Pilih mata pelajaran yang sudah ada atau isi kode/nama mapel baru untuk menambah jadwal ujian.
+          <div class="box-info" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <b>Pengaturan Jadwal & Token Ujian (Khusus Admin):</b> Pilih baris jadwal pada tabel di bawah untuk mengedit, atau isi form untuk menambah jadwal baru.
+            </div>
+            <span id="status-mode-edit-jadwal" style="display:none; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:4px 10px; border-radius:8px; font-weight:800; font-size:12px;"></span>
           </div>
 
           <div class="form-grid">
             <div>
-              <label class="lbl">Pilih Mapel Tersedia (atau Baru)</label>
+              <label class="lbl">Pilih Jadwal Tersedia (atau Baru)</label>
               <select id="selMapelJadwal" onchange="isiFormJadwalDariMapel()">
-                <option value="">+ Tambah Mata Pelajaran Baru</option>
+                <option value="">+ Tambah Jadwal Mata Pelajaran Baru</option>
               </select>
             </div>
             <div>
@@ -405,7 +408,8 @@
           </div>
 
           <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
-            <button type="button" class="btn btn-primary" onclick="simpanJadwalMapel()">💾 Simpan Jadwal & Target Kelas</button>
+            <button type="button" id="btn-simpan-jadwal" class="btn btn-primary" onclick="simpanJadwalMapel()">💾 Simpan Jadwal Baru</button>
+            <button type="button" id="btn-batal-edit-jadwal" class="btn btn-secondary" style="display:none;" onclick="resetFormJadwal()">✖ Batal Edit</button>
             <button type="button" class="btn btn-warning" onclick="acakTokenDiForm()">🎲 Acak Token Baru</button>
             <button type="button" class="btn btn-secondary" onclick="muatUlangDashboard()">↻ Refresh Data</button>
           </div>
@@ -423,6 +427,7 @@
                 <th>Token Ujian</th>
                 <th>Jumlah Soal</th>
                 <th>Status</th>
+                <th style="width:155px;">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbody-daftar-mapel"></tbody>
@@ -634,6 +639,7 @@
     let dataDashboard = { user: null, mapel: [], sesi: [], jumlahSoal: {}, daftarAkun: [] };
     let daftarSoalEditor = [];
     let daftarPesertaGlobal = [];
+    let barisJadwalDiedit = null;
 
     // --- ANIMASI PARTIKEL SIANG / MALAM ---
     function inisialisasiAnimasiSuasana() {
@@ -767,12 +773,24 @@
         el.style.display = isAdmin ? "" : "none";
       });
 
-      const opsiMapel = dataDashboard.mapel.map(m => `<option value="${m.kode}">${m.kode} - ${m.nama}</option>`).join('');
+      const opsiJadwalBaris = dataDashboard.mapel.map(m =>
+        `<option value="${m.baris}">${m.kode} - ${m.nama} (${m.targetKelas || 'SEMUA'})</option>`
+      ).join('');
       document.getElementById("selMapelJadwal").innerHTML =
-        `<option value="">+ Tambah Mata Pelajaran Baru</option>` + opsiMapel;
-      document.getElementById("selMapelSoal").innerHTML = opsiMapel || `<option value="">-- Belum ada mapel --</option>`;
+        `<option value="">+ Tambah Jadwal Mata Pelajaran Baru</option>` + opsiJadwalBaris;
+
+      const kodeUnikMapel = [];
+      const opsiMapelUnik = [];
+      dataDashboard.mapel.forEach(m => {
+        if (!kodeUnikMapel.includes(m.kode)) {
+          kodeUnikMapel.push(m.kode);
+          opsiMapelUnik.push(`<option value="${m.kode}">${m.kode} - ${m.nama}</option>`);
+        }
+      });
+
+      document.getElementById("selMapelSoal").innerHTML = opsiMapelUnik.join('') || `<option value="">-- Belum ada mapel --</option>`;
       document.getElementById("selMapelMonitor").innerHTML =
-        `<option value="SEMUA">-- Semua Mata Pelajaran --</option>` + opsiMapel;
+        `<option value="SEMUA">-- Semua Mata Pelajaran --</option>` + opsiMapelUnik.join('');
 
       renderTabelMapel();
       renderTabelMonitor();
@@ -782,6 +800,7 @@
     function logoutManajemen() {
       portalUserAktif = "";
       portalPassAktif = "";
+      barisJadwalDiedit = null;
       document.getElementById("panel-utama-manajemen").style.display = "none";
       document.getElementById("box-login-manajemen").style.display = "block";
       document.getElementById("loginPass").value = "";
@@ -840,21 +859,39 @@
     }
 
     // =====================================================================
-    // TAB 1: JADWAL & TOKEN (ADMIN_SIMPAN_MAPEL)
+    // TAB 1: JADWAL & TOKEN (ADMIN_SIMPAN_MAPEL & ADMIN_HAPUS_MAPEL)
     // =====================================================================
     function isiFormJadwalDariMapel() {
-      const kode = document.getElementById("selMapelJadwal").value;
-      const m = dataDashboard.mapel.find(x => x.kode === kode);
-      if (!m) {
-        document.getElementById("inpKodeMapel").value = "";
-        document.getElementById("inpNamaMapel").value = "";
-        document.getElementById("inpTargetKelas").value = "SEMUA";
-        document.getElementById("inpWaktuMulai").value = "";
-        document.getElementById("inpWaktuSelesai").value = "";
-        acakTokenDiForm();
-        document.getElementById("selStatusMapel").value = "AKTIF";
+      const barisDipilih = document.getElementById("selMapelJadwal").value;
+      if (!barisDipilih) {
+        resetFormJadwal();
         return;
       }
+      editJadwalMapelBaris(Number(barisDipilih));
+    }
+
+    function resetFormJadwal() {
+      barisJadwalDiedit = null;
+      document.getElementById("selMapelJadwal").value = "";
+      document.getElementById("inpKodeMapel").value = "";
+      document.getElementById("inpNamaMapel").value = "";
+      document.getElementById("inpTargetKelas").value = "SEMUA";
+      document.getElementById("inpWaktuMulai").value = "";
+      document.getElementById("inpWaktuSelesai").value = "";
+      acakTokenDiForm();
+      document.getElementById("selStatusMapel").value = "AKTIF";
+
+      document.getElementById("status-mode-edit-jadwal").style.display = "none";
+      document.getElementById("btn-batal-edit-jadwal").style.display = "none";
+      document.getElementById("btn-simpan-jadwal").innerText = "💾 Simpan Jadwal Baru";
+    }
+
+    function editJadwalMapelBaris(baris) {
+      const m = dataDashboard.mapel.find(x => Number(x.baris) === Number(baris));
+      if (!m) return;
+
+      barisJadwalDiedit = Number(m.baris);
+      document.getElementById("selMapelJadwal").value = String(m.baris);
       document.getElementById("inpKodeMapel").value = m.kode;
       document.getElementById("inpNamaMapel").value = m.nama;
       document.getElementById("inpTargetKelas").value = m.targetKelas || "SEMUA";
@@ -862,6 +899,38 @@
       document.getElementById("inpWaktuSelesai").value = String(m.selesai || "").replace(" ", "T").slice(0, 16);
       document.getElementById("inpTokenMapel").value = m.token !== "***" ? m.token : "";
       document.getElementById("selStatusMapel").value = m.status === "AKTIF" ? "AKTIF" : "NONAKTIF";
+
+      const badgeEdit = document.getElementById("status-mode-edit-jadwal");
+      badgeEdit.innerText = `✏️ Mode Edit: ${m.kode} (${m.nama})`;
+      badgeEdit.style.display = "inline-block";
+      document.getElementById("btn-batal-edit-jadwal").style.display = "inline-flex";
+      document.getElementById("btn-simpan-jadwal").innerText = "💾 Simpan Perubahan Jadwal";
+
+      document.getElementById("panel-form-jadwal-admin").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function hapusJadwalMapelBaris(baris, namaMapel) {
+      const konfirm = await Swal.fire({
+        title: 'Hapus Jadwal Ujian?',
+        html: `Yakin ingin menghapus jadwal <b>${namaMapel}</b>?<br><small style="color:#64748b;">(Butir soal di sheet Soal tidak ikut terhapus)</small>`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: 'Ya, Hapus Jadwal'
+      });
+      if (!konfirm.isConfirmed) return;
+
+      Swal.fire({ title: 'Menghapus jadwal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({ aksi: "ADMIN_HAPUS_MAPEL", baris: Number(baris) });
+      Swal.close();
+
+      if (json.status === "success") {
+        if (barisJadwalDiedit === Number(baris)) resetFormJadwal();
+        await muatUlangDashboard();
+        Swal.fire('Terhapus', json.pesan, 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan || 'Gagal menghapus jadwal.', 'error');
+      }
     }
 
     function acakTokenDiForm() {
@@ -872,10 +941,22 @@
     }
 
     function renderTabelMapel() {
+      const isAdmin = dataDashboard.user?.role === "ADMIN";
       const tbody = document.getElementById("tbody-daftar-mapel");
+      if (!dataDashboard.mapel || dataDashboard.mapel.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#64748b; padding:18px;">Belum ada jadwal mata pelajaran.</td></tr>`;
+        return;
+      }
+
       tbody.innerHTML = dataDashboard.mapel.map(m => {
         const isAktif = String(m.status).toUpperCase() === "AKTIF";
         const jmlSoal = dataDashboard.jumlahSoal[m.kode] || 0;
+        const namaAman = String(m.nama || '').replace(/'/g, "\\'");
+        const tombolAksi = isAdmin
+          ? `<button type="button" class="btn btn-warning" style="padding:5px 9px; font-size:11px;" onclick="editJadwalMapelBaris(${m.baris})">✏️ Edit</button>
+             <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="hapusJadwalMapelBaris(${m.baris}, '${namaAman}')">🗑️ Hapus</button>`
+          : `<span style="color:#94a3b8; font-size:11px;">Hanya lihat</span>`;
+
         return `
           <tr>
             <td><b>${m.kode}</b></td>
@@ -886,14 +967,12 @@
             <td><code style="background:#fef3c7; color:#b45309; padding:3px 8px; border-radius:6px; font-weight:800; font-size:13.5px;">${m.token || '-'}</code></td>
             <td><b>${jmlSoal}</b> soal</td>
             <td><span class="badge ${isAktif ? 'bg-selesai' : 'bg-nonaktif'}">${m.status || 'NONAKTIF'}</span></td>
+            <td style="white-space:nowrap;">${tombolAksi}</td>
           </tr>`;
       }).join('');
     }
 
     async function simpanJadwalMapel() {
-      const kodeDipilih = document.getElementById("selMapelJadwal").value;
-      const mapelLama = dataDashboard.mapel.find(x => x.kode === kodeDipilih);
-
       const kode = document.getElementById("inpKodeMapel").value.trim().toUpperCase();
       const nama = document.getElementById("inpNamaMapel").value.trim();
       const targetKelas = document.getElementById("inpTargetKelas").value.trim().toUpperCase() || "SEMUA";
@@ -912,12 +991,13 @@
       Swal.fire({ title: 'Menyimpan jadwal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const json = await panggilGAS({
         aksi: "ADMIN_SIMPAN_MAPEL",
-        baris: mapelLama ? mapelLama.baris : null,
+        baris: barisJadwalDiedit,
         kode, nama, targetKelas, mulai, selesai, token, status
       });
       Swal.close();
 
       if (json.status === "success") {
+        resetFormJadwal();
         await muatUlangDashboard();
         Swal.fire('Berhasil', json.pesan, 'success');
       } else {
@@ -1157,7 +1237,6 @@
         return Swal.fire('Data Kosong', 'Tidak ada data peserta untuk dicetak. Klik "Muat Ulang" terlebih dahulu.', 'warning');
       }
 
-      // Urutkan berdasarkan Kelas lalu UserID agar rapi saat dibagikan per kelas
       const terurut = [...daftarCetak].sort((a, b) => {
         const cmpKls = String(a.kelas || '').localeCompare(String(b.kelas || ''));
         if (cmpKls !== 0) return cmpKls;
