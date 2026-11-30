@@ -395,13 +395,24 @@
       </div>`;
 
     // --- KONTROL LAYAR PENUH (FULLSCREEN) ---
+    function isLayarPenuh() {
+      return Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.mozFullScreenElement ||
+        document.msFullscreenElement
+      );
+    }
+
     function aktifkanLayarPenuh() {
       const elem = document.documentElement;
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (!isLayarPenuh()) {
         if (elem.requestFullscreen) {
           elem.requestFullscreen().catch(() => {});
         } else if (elem.webkitRequestFullscreen) {
           elem.webkitRequestFullscreen();
+        } else if (elem.mozRequestFullScreen) {
+          elem.mozRequestFullScreen();
         } else if (elem.msRequestFullscreen) {
           elem.msRequestFullscreen();
         }
@@ -409,12 +420,26 @@
     }
 
     function keluarLayarPenuh() {
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else if (document.webkitFullscreenElement) {
-        document.webkitExitFullscreen();
+      if (isLayarPenuh()) {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        } else if (document.mozCancelFullScreen) {
+          document.mozCancelFullScreen();
+        } else if (document.msExitFullscreen) {
+          document.msExitFullscreen();
+        }
       }
     }
+
+    // Pastikan jika sesi ujian aktif dan layar belum fullscreen (misal karena Enter / blokir awal),
+    // klik atau ketikan pertama langsung memicu fullscreen sebelum deteksi pelanggaran aktif
+    document.addEventListener("pointerdown", () => {
+      if (sedangUjian && !isLayarPenuh()) {
+        aktifkanLayarPenuh();
+      }
+    }, true);
 
     // --- KONTROL OTOMATIS HIDE/SHOW NAVIGASI NOMOR SOAL ---
     function bukaDrawerNomor(dariHover = false) {
@@ -669,7 +694,6 @@
     // DIALOG 2: DIALOG LOGIN SISWA (SETELAH MEMILIH UJIAN)
     // =====================================================================
     function pilihUjianDariDialog(idx) {
-      // Picu layar penuh seketika saat siswa mengklik jadwal ujian
       aktifkanLayarPenuh();
 
       const m = daftarMapelHariIni[idx];
@@ -683,6 +707,14 @@
 
       mapelTerpilih = m;
       bukaDialogLoginSiswa();
+    }
+
+    function tanganiEnterLogin(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        aktifkanLayarPenuh();
+        prosesLoginDariDialog();
+      }
     }
 
     function bukaDialogLoginSiswa() {
@@ -714,14 +746,14 @@
           </div>
 
           <div style="text-align:left;">
-            <input type="text" id="dlgUserId" class="dialog-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan User ID / NIS" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
-            <input type="text" id="dlgPassword" class="dialog-input input-sandi-aman" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan Password" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
-            <input type="text" id="dlgToken" class="dialog-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TOKEN UJIAN DARI PENGAWAS" style="text-transform:uppercase; font-weight:700; letter-spacing:1px;" onkeyup="if(event.key==='Enter') prosesLoginDariDialog()">
+            <input type="text" id="dlgUserId" class="dialog-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan User ID / NIS" onkeydown="tanganiEnterLogin(event)">
+            <input type="text" id="dlgPassword" class="dialog-input input-sandi-aman" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Masukkan Password" onkeydown="tanganiEnterLogin(event)">
+            <input type="text" id="dlgToken" class="dialog-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TOKEN UJIAN DARI PENGAWAS" style="text-transform:uppercase; font-weight:700; letter-spacing:1px;" onkeydown="tanganiEnterLogin(event)">
           </div>
 
           <div id="dlg-pesan-error" style="display:none; background:#fee2e2; color:#b91c1c; padding:9px 12px; border-radius:8px; font-size:12.5px; font-weight:600; margin-bottom:10px; text-align:left;"></div>
 
-          <button type="button" id="btn-proses-login" class="btn btn-primary" style="width:100%; padding:13px;" onclick="prosesLoginDariDialog()">
+          <button type="button" id="btn-proses-login" class="btn btn-primary" style="width:100%; padding:13px;" onclick="aktifkanLayarPenuh(); prosesLoginDariDialog();">
             Masuk & Mulai Ujian (Fullscreen)
           </button>
         `,
@@ -733,7 +765,6 @@
     }
 
     async function prosesLoginDariDialog() {
-      // Picu fullscreen SEKETIKA saat klik tombol sebelum proses async fetch
       aktifkanLayarPenuh();
 
       if (!mapelTerpilih) return bukaDialogDaftarUjianHariIni();
@@ -1109,7 +1140,7 @@
     });
 
     document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && bolehCatatPelanggaran()) {
+      if (!isLayarPenuh() && bolehCatatPelanggaran()) {
         catatPelanggaranSiswa("Keluar dari mode layar penuh (Fullscreen)");
       }
     });
@@ -1134,7 +1165,6 @@
         const json = await res.json();
         jumlahPelanggaran = Number(json.pelanggaranKe) || (jumlahPelanggaran + 1);
 
-        // Jangan keluar dari fullscreen; langsung sembunyikan soal dan tampilkan dialog pelanggaran
         document.getElementById("halaman-ujian").style.display = "none";
 
         if (jumlahPelanggaran === 1) {
@@ -1148,9 +1178,9 @@
             confirmButtonText: 'Mengerti & Kembali ke Login',
             allowOutsideClick: false,
             allowEscapeKey: false,
-            preConfirm: () => {
-              // Masuk kembali ke layar penuh tepat saat tombol diklik
-              aktifkanLayarPenuh();
+            didOpen: () => {
+              const btn = Swal.getConfirmButton();
+              if (btn) btn.addEventListener('pointerdown', aktifkanLayarPenuh);
             }
           });
         } else {
@@ -1164,9 +1194,9 @@
             confirmButtonText: 'Kembali ke Halaman Login',
             allowOutsideClick: false,
             allowEscapeKey: false,
-            preConfirm: () => {
-              // Masuk kembali ke layar penuh tepat saat tombol diklik
-              aktifkanLayarPenuh();
+            didOpen: () => {
+              const btn = Swal.getConfirmButton();
+              if (btn) btn.addEventListener('pointerdown', aktifkanLayarPenuh);
             }
           });
         }
