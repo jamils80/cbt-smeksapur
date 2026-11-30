@@ -325,7 +325,10 @@
         <div id="ujian-nama-mapel" style="font-size:17px; font-weight:800; color:#1e3a8a;">Mata Pelajaran</div>
         <div id="ujian-info-peserta" style="font-size:13px; color:#475569; margin-top:2px;">Peserta</div>
       </div>
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="aktifkanLayarPenuh()" title="Masuk mode layar penuh" style="background:#dbeafe; color:#1e3a8a; border:1px solid #93c5fd; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">
+          ⛶ Layar Penuh
+        </button>
         <span id="badge-pelanggaran" style="background:#fef3c7; color:#b45309; padding:6px 10px; border-radius:8px; font-size:12px; font-weight:700;">Pelanggaran: 0/2</span>
         <div id="timer-ujian" class="timer-box">00:00:00</div>
       </div>
@@ -390,6 +393,28 @@
           <div class="k4">Portal Ujian Berbasis Computer (CBT)</div>
         </div>
       </div>`;
+
+    // --- KONTROL LAYAR PENUH (FULLSCREEN) ---
+    function aktifkanLayarPenuh() {
+      const elem = document.documentElement;
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (elem.requestFullscreen) {
+          elem.requestFullscreen().catch(() => {});
+        } else if (elem.webkitRequestFullscreen) {
+          elem.webkitRequestFullscreen();
+        } else if (elem.msRequestFullscreen) {
+          elem.msRequestFullscreen();
+        }
+      }
+    }
+
+    function keluarLayarPenuh() {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement) {
+        document.webkitExitFullscreen();
+      }
+    }
 
     // --- KONTROL OTOMATIS HIDE/SHOW NAVIGASI NOMOR SOAL ---
     function bukaDrawerNomor(dariHover = false) {
@@ -722,6 +747,9 @@
       btnLogin.disabled = true;
       btnLogin.innerText = "⏳ Memverifikasi Akun, Kelas & Token...";
 
+      // Picu fullscreen SEKETIKA saat klik tombol sebelum proses async fetch
+      aktifkanLayarPenuh();
+
       try {
         const res = await fetch(GAS_URL, {
           method: "POST",
@@ -737,6 +765,7 @@
         const json = await res.json();
 
         if (json.status !== "success") {
+          keluarLayarPenuh();
           btnLogin.disabled = false;
           btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
           boxErr.innerText = "❌ " + (json.pesan || "Login gagal.");
@@ -750,6 +779,7 @@
         const daftarTarget = targetRaw.split(",").map(k => k.trim()).filter(Boolean);
 
         if (targetRaw !== "SEMUA" && !daftarTarget.includes(kelasSiswa)) {
+          keluarLayarPenuh();
           btnLogin.disabled = false;
           btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
           boxErr.innerText = `❌ Akses Ditolak! Kelas Anda (${kelasSiswa || 'Belum Diatur'}) tidak terdaftar pada jadwal ujian ini (Khusus kelas: ${targetRaw}).`;
@@ -773,6 +803,7 @@
         mulaiSesiUjian(json.mapel.nama);
 
       } catch (err) {
+        keluarLayarPenuh();
         btnLogin.disabled = false;
         btnLogin.innerText = "Masuk & Mulai Ujian (Fullscreen)";
         boxErr.innerText = "❌ Gagal terhubung ke server ujian.";
@@ -788,12 +819,7 @@
       kunciAntiCurangAktif = false;
       waktuMulaiSesi = Date.now();
 
-      const elem = document.documentElement;
-      if (elem.requestFullscreen) {
-        elem.requestFullscreen().catch(() => {});
-      } else if (elem.webkitRequestFullscreen) {
-        elem.webkitRequestFullscreen();
-      }
+      aktifkanLayarPenuh();
 
       document.getElementById("ujian-nama-mapel").innerText = namaMapel;
       document.getElementById("ujian-info-peserta").innerText = `Peserta: ${pesertaAktif.nama} (${pesertaAktif.userId}) — Kelas: ${pesertaAktif.kelas || '-'}`;
@@ -1027,9 +1053,7 @@
         });
         const json = await res.json();
 
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
+        keluarLayarPenuh();
         document.getElementById("halaman-ujian").style.display = "none";
 
         await Swal.fire({
@@ -1105,9 +1129,7 @@
         const json = await res.json();
         jumlahPelanggaran = Number(json.pelanggaranKe) || (jumlahPelanggaran + 1);
 
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
-        }
+        keluarLayarPenuh();
         document.getElementById("halaman-ujian").style.display = "none";
 
         if (jumlahPelanggaran === 1) {
