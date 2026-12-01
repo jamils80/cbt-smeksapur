@@ -621,7 +621,7 @@
                 <th>Role</th>
                 <th>Status</th>
                 <th>API Key Gemini</th>
-                <th>Aksi</th>
+                <th style="width:165px;">Aksi</th>
               </tr>
             </thead>
             <tbody id="tbody-daftar-akun"></tbody>
@@ -1534,18 +1534,29 @@
     // =====================================================================
     function renderTabelAkun() {
       const tbody = document.getElementById("tbody-daftar-akun");
-      tbody.innerHTML = (dataDashboard.daftarAkun || []).map((a, idx) => `
-        <tr>
-          <td>${idx + 1}</td>
-          <td><b>${a.username}</b></td>
-          <td>${a.nama}</td>
-          <td><span class="badge ${a.role === 'ADMIN' ? 'bg-terkunci' : 'bg-aktif'}">${a.role}</span></td>
-          <td><span class="badge ${a.status === 'AKTIF' ? 'bg-selesai' : 'bg-nonaktif'}">${a.status}</span></td>
-          <td>${a.geminiApiKey ? '✅ Terpasang' : '-'}</td>
-          <td>
-            <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="hapusAkunAdminGuru(${a.baris}, '${a.nama}')">🗑️ Hapus</button>
-          </td>
-        </tr>`).join('');
+      if (!dataDashboard.daftarAkun || dataDashboard.daftarAkun.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:18px;">Belum ada akun terdaftar.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = (dataDashboard.daftarAkun || []).map((a, idx) => {
+        const namaAman = String(a.nama || a.username || '').replace(/'/g, "\\'");
+        const roleUpper = String(a.role || '').toUpperCase();
+        const statusUpper = String(a.status || '').toUpperCase();
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><b>${a.username || '-'}</b></td>
+            <td>${a.nama || '-'}</td>
+            <td><span class="badge ${roleUpper === 'ADMIN' ? 'bg-terkunci' : (roleUpper ? 'bg-aktif' : 'bg-nonaktif')}">${roleUpper || '-'}</span></td>
+            <td><span class="badge ${statusUpper === 'AKTIF' ? 'bg-selesai' : 'bg-nonaktif'}">${statusUpper || '-'}</span></td>
+            <td>${a.geminiApiKey ? '✅ Terpasang' : '-'}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-warning" style="padding:5px 9px; font-size:11px;" onclick="editAkunAdminGuru(${a.baris})">✏️ Edit</button>
+              <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="hapusAkunAdminGuru(${a.baris}, '${namaAman}')">🗑️ Hapus</button>
+            </td>
+          </tr>`;
+      }).join('');
     }
 
     async function tambahAkunAdminGuru() {
@@ -1572,6 +1583,85 @@
         Swal.fire('Berhasil', json.pesan, 'success');
       } else {
         Swal.fire('Gagal', json.pesan, 'error');
+      }
+    }
+
+    async function editAkunAdminGuru(baris) {
+      const a = (dataDashboard.daftarAkun || []).find(x => Number(x.baris) === Number(baris));
+      if (!a) return;
+
+      const roleSaatIni = String(a.role || 'GURU').toUpperCase();
+      const statusSaatIni = String(a.status || 'AKTIF').toUpperCase();
+      const apiKeySaatIni = (a.geminiApiKey && a.geminiApiKey !== '***') ? a.geminiApiKey : '';
+
+      const { value: formValues } = await Swal.fire({
+        title: `Edit Akun (${a.username})`,
+        width: '500px',
+        html: `
+          <div style="text-align:left;">
+            <label class="lbl">Username Login</label>
+            <input id="swalEditAkunUser" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${String(a.username || '').replace(/"/g, '&quot;')}">
+            <label class="lbl">Nama Lengkap</label>
+            <input id="swalEditAkunNama" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${String(a.nama || '').replace(/"/g, '&quot;')}">
+            <label class="lbl">Password Baru (Kosongkan jika tidak diubah)</label>
+            <input id="swalEditAkunPass" type="text" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="Isi password baru jika ingin mengganti">
+            <label class="lbl">Role / Hak Akses</label>
+            <select id="swalEditAkunRole" class="swal2-input" style="margin:4px 0 10px 0; width:100%;">
+              <option value="GURU" ${roleSaatIni === 'GURU' ? 'selected' : ''}>GURU</option>
+              <option value="ADMIN" ${roleSaatIni === 'ADMIN' ? 'selected' : ''}>ADMIN</option>
+            </select>
+            <label class="lbl">Status Akun</label>
+            <select id="swalEditAkunStatus" class="swal2-input" style="margin:4px 0 10px 0; width:100%;">
+              <option value="AKTIF" ${statusSaatIni === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
+              <option value="NONAKTIF" ${statusSaatIni !== 'AKTIF' ? 'selected' : ''}>NONAKTIF</option>
+            </select>
+            <label class="lbl">Gemini API Key (Opsional)</label>
+            <input id="swalEditAkunApi" class="swal2-input" style="margin:4px 0 0 0; width:100%;" value="${String(apiKeySaatIni).replace(/"/g, '&quot;')}" placeholder="AIzaSy... (kosongkan jika tidak ada)">
+          </div>`,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Simpan Perubahan',
+        cancelButtonText: 'Batal',
+        preConfirm: () => {
+          const username = document.getElementById('swalEditAkunUser').value.trim();
+          const nama = document.getElementById('swalEditAkunNama').value.trim();
+          const password = document.getElementById('swalEditAkunPass').value.trim();
+          const roleBaru = document.getElementById('swalEditAkunRole').value;
+          const status = document.getElementById('swalEditAkunStatus').value;
+          const geminiApiKey = document.getElementById('swalEditAkunApi').value.trim();
+
+          if (!username || !nama) {
+            Swal.showValidationMessage('Username dan Nama Lengkap wajib diisi.');
+            return false;
+          }
+          if (password && password.length < 5) {
+            Swal.showValidationMessage('Password baru minimal 5 karakter.');
+            return false;
+          }
+          return { username, nama, password, roleBaru, role: roleBaru, status, geminiApiKey };
+        }
+      });
+
+      if (!formValues) return;
+
+      Swal.fire({ title: 'Menyimpan perubahan akun...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const json = await panggilGAS({
+        aksi: "ADMIN_EDIT_AKUN",
+        baris: Number(baris),
+        ...formValues
+      });
+      Swal.close();
+
+      if (json.status === "success") {
+        // Perbarui kredensial sesi aktif jika admin mengedit akunnya sendiri
+        if (String(a.username).toLowerCase() === portalUserAktif.toLowerCase()) {
+          portalUserAktif = formValues.username;
+          if (formValues.password) portalPassAktif = formValues.password;
+        }
+        await muatUlangDashboard();
+        Swal.fire('Tersimpan', json.pesan || 'Data akun berhasil diperbarui.', 'success');
+      } else {
+        Swal.fire('Gagal', json.pesan || 'Gagal memperbarui akun. Pastikan aksi ADMIN_EDIT_AKUN tersedia di Code.gs.', 'error');
       }
     }
 
