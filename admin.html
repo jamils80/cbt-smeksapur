@@ -138,6 +138,8 @@
     .btn-secondary:hover { background: #cbd5e1; }
     .btn-purple { background: #7c3aed; color: white; }
     .btn-purple:hover { background: #6d28d9; }
+    .btn-info { background: #0284c7; color: white; }
+    .btn-info:hover { background: #0369a1; }
 
     /* NAVIGASI TAB */
     .tab-bar {
@@ -224,6 +226,93 @@
       color: #1e3a8a;
     }
 
+    /* --- MODAL BANTUAN / PANDUAN PENGGUNAAN --- */
+    .modal-bantuan-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-bantuan-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 920px;
+      max-height: 90vh;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .modal-bantuan-header {
+      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .modal-bantuan-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 20px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .btn-sub-bantuan {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-sub-bantuan.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    .modal-bantuan-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #1e293b;
+    }
+    .kartu-fitur-bantuan {
+      border: 1.5px solid #e2e8f0;
+      border-left: 5px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+    }
+    .kartu-fitur-bantuan h4 {
+      margin: 0 0 6px 0;
+      color: #1e3a8a;
+      font-size: 15px;
+    }
+    .tag-akses {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 12px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .tag-semua { background: #dcfce7; color: #15803d; }
+    .tag-admin { background: #fef3c7; color: #b45309; }
+
     /* --- GAYA CETAK KARTU PESERTA UJIAN (UKURAN A4: 2 KOLOM x 5 BARIS = 10 KARTU/LEMBAR) --- */
     .grid-kartu-peserta-a4 {
       display: grid;
@@ -272,7 +361,7 @@
 
     @media print {
       body { background: #ffffff !important; padding: 0; margin: 0; }
-      .bg-animated, .bg-overlay, #canvas-partikel { display: none !important; }
+      .bg-animated, .bg-overlay, #canvas-partikel, .modal-bantuan-backdrop { display: none !important; }
 
       body.mode-print-rekap * { visibility: hidden; }
       body.mode-print-rekap #area-cetak-rekap,
@@ -324,8 +413,11 @@
         <label class="lbl">Password</label>
         <input type="password" id="loginPass" placeholder="Masukkan Password" onkeyup="if(event.key==='Enter') prosesLoginManajemen()">
       </div>
-      <button type="button" id="btn-login-mgmt" class="btn btn-primary" style="width:100%; padding:12px;" onclick="prosesLoginManajemen()">
+      <button type="button" id="btn-login-mgmt" class="btn btn-primary" style="width:100%; padding:12px; margin-bottom:10px;" onclick="prosesLoginManajemen()">
         🔐 Masuk ke Portal Manajemen
+      </button>
+      <button type="button" class="btn btn-secondary" style="width:100%; padding:10px;" onclick="bukaModalBantuan()">
+        📘 Panduan Penggunaan Portal (Guru & Admin)
       </button>
     </div>
 
@@ -340,6 +432,7 @@
           </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-info" onclick="bukaModalBantuan()">📘 Bantuan / Panduan</button>
           <button type="button" class="btn btn-purple" onclick="bukaDialogApiKey()">🤖 API Key Gemini</button>
           <button type="button" class="btn btn-secondary" onclick="bukaDialogGantiPassword()">🔑 Ganti Password</button>
           <button type="button" class="btn btn-danger" onclick="logoutManajemen()">🚪 Keluar</button>
@@ -631,6 +724,271 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL PUSAT BANTUAN & PANDUAN PENGGUNAAN GURU / ADMIN                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-bantuan-portal" class="modal-bantuan-backdrop" onclick="if(event.target===this) tutupModalBantuan()">
+    <div class="modal-bantuan-box">
+      <div class="modal-bantuan-header">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <img src="https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db" alt="Logo" style="width:40px; background:#fff; border-radius:8px; padding:3px;">
+          <div>
+            <div style="font-size:17px; font-weight:800;">📘 PUSAT BANTUAN PORTAL MANAJEMEN UJIAN</div>
+            <div style="font-size:12px; color:#bfdbfe;">Panduan Lengkap Operasional Guru & Admin — SMKN 1 Purwoasri</div>
+          </div>
+        </div>
+        <button type="button" onclick="tutupModalBantuan()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:34px; height:34px; border-radius:8px; font-size:18px; font-weight:bold; cursor:pointer;">✕</button>
+      </div>
+
+      <!-- Sub-Navigasi Panduan -->
+      <div class="modal-bantuan-nav">
+        <button type="button" class="btn-sub-bantuan active" onclick="bukaSubBantuan('bantuan-ringkasan', this)">🗺️ Alur & Gambaran Layar</button>
+        <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-fungsi-tab', this)">📑 Manfaat Semua Tab & Tombol</button>
+        <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-langkah-guru', this)">👨‍🏫 Langkah Kerja Guru</button>
+        <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-langkah-admin', this)">🛡️ Langkah Kerja Admin</button>
+      </div>
+
+      <div class="modal-bantuan-body">
+        <!-- BAGIAN 1: ALUR & ILUSTRASI ANTARMUKA -->
+        <div id="bantuan-ringkasan" class="sub-bantuan-konten">
+          <div class="box-info" style="margin-bottom:14px;">
+            Portal ini membedakan hak akses secara otomatis saat login: <b>GURU</b> dapat melihat jadwal/token, menyusun/membuat soal (manual maupun Gemini AI), serta memantau nilai; sedangkan <b>ADMIN</b> memiliki akses penuh untuk mengatur jadwal, peserta, buka kunci sesi, dan akun guru.
+          </div>
+
+          <!-- Diagram Visual Alur CBT -->
+          <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:16px; text-align:center;">
+            <div style="font-weight:800; color:#1e3a8a; font-size:13px; margin-bottom:10px;">DIAGRAM ALUR PELAKSANAAN UJIAN CBT SMEKSAPUR</div>
+            <svg viewBox="0 0 760 115" style="width:100%; max-width:740px; height:auto;">
+              <defs>
+                <marker id="panahBantuan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L0,6 L7,3 z" fill="#475569" />
+                </marker>
+              </defs>
+              <!-- Step 1 -->
+              <rect x="6" y="14" width="132" height="84" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+              <text x="72" y="38" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e3a8a">1. Jadwal & Token</text>
+              <text x="72" y="55" text-anchor="middle" font-size="9.5" fill="#334155">Admin buat jadwal,</text>
+              <text x="72" y="68" text-anchor="middle" font-size="9.5" fill="#334155">target kelas & token</text>
+              <text x="72" y="84" text-anchor="middle" font-size="9" font-weight="bold" fill="#1d4ed8">(Tab 1)</text>
+              <line x1="140" y1="56" x2="156" y2="56" stroke="#475569" stroke-width="2" marker-end="url(#panahBantuan)"/>
+
+              <!-- Step 2 -->
+              <rect x="160" y="14" width="132" height="84" rx="10" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2"/>
+              <text x="226" y="38" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#5b21b6">2. Bank Soal / AI</text>
+              <text x="226" y="55" text-anchor="middle" font-size="9.5" fill="#334155">Guru input manual /</text>
+              <text x="226" y="68" text-anchor="middle" font-size="9.5" fill="#334155">Gemini AI + Simpan</text>
+              <text x="226" y="84" text-anchor="middle" font-size="9" font-weight="bold" fill="#6d28d9">(Tab 2)</text>
+              <line x1="294" y1="56" x2="310" y2="56" stroke="#475569" stroke-width="2" marker-end="url(#panahBantuan)"/>
+
+              <!-- Step 3 -->
+              <rect x="314" y="14" width="132" height="84" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+              <text x="380" y="38" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#92400e">3. Kartu Peserta</text>
+              <text x="380" y="55" text-anchor="middle" font-size="9.5" fill="#334155">Import Excel siswa &</text>
+              <text x="380" y="68" text-anchor="middle" font-size="9.5" fill="#334155">cetak kartu A4</text>
+              <text x="380" y="84" text-anchor="middle" font-size="9" font-weight="bold" fill="#b45309">(Tab 3)</text>
+              <line x1="448" y1="56" x2="464" y2="56" stroke="#475569" stroke-width="2" marker-end="url(#panahBantuan)"/>
+
+              <!-- Step 4 -->
+              <rect x="468" y="14" width="132" height="84" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+              <text x="534" y="38" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#991b1b">4. Live Monitoring</text>
+              <text x="534" y="55" text-anchor="middle" font-size="9.5" fill="#334155">Pantau pelanggaran</text>
+              <text x="534" y="68" text-anchor="middle" font-size="9.5" fill="#334155">& buka kunci sesi</text>
+              <text x="534" y="84" text-anchor="middle" font-size="9" font-weight="bold" fill="#b91c1c">(Tab 4)</text>
+              <line x1="602" y1="56" x2="618" y2="56" stroke="#475569" stroke-width="2" marker-end="url(#panahBantuan)"/>
+
+              <!-- Step 5 -->
+              <rect x="622" y="14" width="132" height="84" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+              <text x="688" y="38" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#14532d">5. Hasil & Cetak</text>
+              <text x="688" y="55" text-anchor="middle" font-size="9.5" fill="#334155">Cek rincian jawaban</text>
+              <text x="688" y="68" text-anchor="middle" font-size="9.5" fill="#334155">& cetak rekap nilai</text>
+              <text x="688" y="84" text-anchor="middle" font-size="9" font-weight="bold" fill="#15803d">(Tab 4)</text>
+            </svg>
+          </div>
+
+          <!-- Mockup Visual Tata Letak Aplikasi -->
+          <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px;">
+            <div style="font-weight:800; color:#1e3a8a; font-size:13px; margin-bottom:8px; text-align:center;">ILUSTRASI TATA LETAK PANEL UTAMA</div>
+            <svg viewBox="0 0 740 185" style="width:100%; height:auto; border-radius:8px; border:1px solid #94a3b8; background:#fff;">
+              <!-- Header Bar -->
+              <rect x="10" y="10" width="720" height="36" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+              <circle cx="28" cy="28" r="10" fill="#1e3a8a"/>
+              <text x="45" y="32" font-size="11" font-weight="bold" fill="#1e3a8a">PORTAL MANAJEMEN UJIAN CBT</text>
+              <rect x="405" y="16" width="74" height="24" rx="5" fill="#0284c7"/>
+              <text x="442" y="31" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">📘 Bantuan</text>
+              <rect x="485" y="16" width="84" height="24" rx="5" fill="#7c3aed"/>
+              <text x="527" y="31" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">🤖 API Key</text>
+              <rect x="575" y="16" width="86" height="24" rx="5" fill="#e2e8f0"/>
+              <text x="618" y="31" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155">🔑 Password</text>
+              <rect x="667" y="16" width="56" height="24" rx="5" fill="#dc2626"/>
+              <text x="695" y="31" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">🚪 Keluar</text>
+
+              <!-- Tab Bar -->
+              <rect x="10" y="54" width="136" height="26" rx="6" fill="#1e3a8a"/>
+              <text x="78" y="70" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">📅 Jadwal & Token</text>
+              <rect x="152" y="54" width="142" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="223" y="70" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155">📝 Bank & Soal AI</text>
+              <rect x="300" y="54" width="124" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="362" y="70" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155">👥 Kelola Peserta</text>
+              <rect x="430" y="54" width="150" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="505" y="70" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155">📡 Pemantauan & Nilai</text>
+              <rect x="586" y="54" width="144" height="26" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="658" y="70" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#334155">🛡️ Kelola Akun</text>
+
+              <!-- Table Preview -->
+              <rect x="10" y="88" width="720" height="86" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+              <rect x="10" y="88" width="720" height="22" rx="4" fill="#e2e8f0"/>
+              <text x="24" y="103" font-size="9.5" font-weight="bold" fill="#0f172a">Kode</text>
+              <text x="110" y="103" font-size="9.5" font-weight="bold" fill="#0f172a">Mata Pelajaran</text>
+              <text x="290" y="103" font-size="9.5" font-weight="bold" fill="#0f172a">Target Kelas</text>
+              <text x="415" y="103" font-size="9.5" font-weight="bold" fill="#0f172a">Token Ujian</text>
+              <text x="525" y="103" font-size="9.5" font-weight="bold" fill="#0f172a">Status</text>
+              <text x="635" y="103" font-size="9.5" font-weight="bold" fill="#0f172a">Aksi</text>
+
+              <text x="24" y="128" font-size="10" font-weight="bold" fill="#1e293b">MTK-XI</text>
+              <text x="110" y="128" font-size="10" fill="#334155">Matematika Kelas XI</text>
+              <rect x="290" y="117" width="68" height="15" rx="7" fill="#dbeafe"/>
+              <text x="324" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">XI-TKJ-1</text>
+              <rect x="415" y="116" width="58" height="17" rx="4" fill="#fef3c7"/>
+              <text x="444" y="128" text-anchor="middle" font-size="10" font-weight="bold" fill="#b45309">SMK26A</text>
+              <rect x="525" y="117" width="48" height="15" rx="7" fill="#dcfce7"/>
+              <text x="549" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#15803d">AKTIF</text>
+              <rect x="625" y="116" width="44" height="17" rx="4" fill="#d97706"/>
+              <text x="647" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">✏️ Edit</text>
+              <rect x="674" y="116" width="48" height="17" rx="4" fill="#dc2626"/>
+              <text x="698" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">🗑️ Hapus</text>
+
+              <text x="370" y="160" text-anchor="middle" font-size="9.5" fill="#64748b">Klik pada salah satu tab panduan di atas untuk membaca detail fungsi setiap menu.</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: MANFAAT SEMUA TAB & TOMBOL ATAS -->
+        <div id="bantuan-fungsi-tab" class="sub-bantuan-konten" style="display:none;">
+          <div class="kartu-fitur-bantuan" style="border-left-color:#7c3aed;">
+            <h4>🔝 Bilah Tombol Atas (Header Portal) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
+            <ul style="margin:4px 0 0 18px; padding:0;">
+              <li><b>🤖 API Key Gemini:</b> Menyimpan kunci API Google Gemini milik pribadi guru/admin agar fitur pembuat soal otomatis AI dapat digunakan.</li>
+              <li><b>🔑 Ganti Password:</b> Mengubah kata sandi akun guru/admin Anda kapan saja tanpa perlu meminta bantuan operator.</li>
+              <li><b>🚪 Keluar:</b> Mengakhiri sesi portal manajemen dengan aman.</li>
+            </ul>
+          </div>
+
+          <div class="kartu-fitur-bantuan">
+            <h4>📅 Tab 1: Jadwal & Token Ujian <span class="tag-akses tag-semua">GURU: LIHAT</span> <span class="tag-akses tag-admin">ADMIN: KELOLA</span></h4>
+            <ul style="margin:4px 0 0 18px; padding:0;">
+              <li><b>Manfaat:</b> Mengatur mata pelajaran yang diujikan, membatasi akses berdasarkan kelas (contoh: <code>XI-TKJ-1, XI-TKJ-2</code> atau <code>SEMUA</code>), menentukan rentang waktu ujian aktif, serta mengelola <b>Token Ujian (6 karakter)</b>.</li>
+              <li><b>Catatan Guru:</b> Guru dapat melihat <b>Token Ujian</b> dan <b>Jumlah Soal</b> mata pelajaran di tabel ini untuk dibagikan ke siswa saat jam ujian tiba.</li>
+            </ul>
+          </div>
+
+          <div class="kartu-fitur-bantuan" style="border-left-color:#16a34a;">
+            <h4>📝 Tab 2: Bank & Generator Soal <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
+            <ul style="margin:4px 0 0 18px; padding:0;">
+              <li><b>Manfaat:</b> Menyusun, mengedit, dan menyimpan butir soal ujian ke server Google Sheets.</li>
+              <li><b>4 Tipe Soal Didukung:</b> Pilihan Ganda (<code>PG</code>), Pilihan Ganda Kompleks (<code>PGK</code> dengan kunci dipisah koma seperti <code>A,C</code>), Benar/Salah (<code>BS</code> dengan kunci seperti <code>B,S,B</code>), dan <code>URAIAN</code>.</li>
+              <li><b>Media & AI:</b> Mendukung sisipan gambar/audio/video Google Drive dengan tag <code>[IMG:link]</code>, <code>[AUDIO:link]</code>, <code>[VIDEO:link]</code>, serta tombol <b>✨ Buat Soal Otomatis (Gemini AI)</b> dari deskripsi Tujuan Pembelajaran.</li>
+            </ul>
+          </div>
+
+          <div class="kartu-fitur-bantuan" style="border-left-color:#d97706;">
+            <h4>👥 Tab 3: Kelola Peserta <span class="tag-akses tag-admin">KHUSUS ADMIN</span></h4>
+            <ul style="margin:4px 0 0 18px; padding:0;">
+              <li><b>Manfaat:</b> Mendaftarkan akun siswa (UserID/NIS, Nama, Kelas, dan Password 6 digit otomatis), mengimpor data siswa secara massal lewat <i>copy-paste</i> langsung dari Microsoft Excel, memblokir/mengaktifkan peserta, serta mencetak <b>Kartu Peserta Ujian ukuran A4 (10 kartu per lembar)</b> yang sudah dilengkapi kop sekolah dan kotak kredensial.</li>
+            </ul>
+          </div>
+
+          <div class="kartu-fitur-bantuan" style="border-left-color:#0284c7;">
+            <h4>📡 Tab 4: Pemantauan & Hasil Ujian <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
+            <ul style="margin:4px 0 0 18px; padding:0;">
+              <li><b>Manfaat:</b> Memantau status pengerjaan siswa secara langsung (<code>MENGERJAKAN</code>, <code>SELESAI</code>, atau <code>TERKUNCI</code>), melihat hitungan pelanggaran pindah layar (maksimal <code>2 / 2</code>), mengecek rincian jawaban per nomor lewat tombol <b>📄 Detail</b>, serta mencetak daftar nilai lewat <b>🖨️ Cetak Rekap Nilai</b>.</li>
+              <li><b>Tombol 🔓 Reset (Khusus Admin):</b> Membuka kunci akun siswa yang terblokir akibat keluar aplikasi dan mengatur ulang hitungan pelanggaran menjadi <code>0</code> agar siswa dapat melanjutkan ujian.</li>
+            </ul>
+          </div>
+
+          <div class="kartu-fitur-bantuan" style="border-left-color:#dc2626;">
+            <h4>🛡️ Tab 5: Kelola Akun Guru/Admin <span class="tag-akses tag-admin">KHUSUS ADMIN</span></h4>
+            <ul style="margin:4px 0 0 18px; padding:0;">
+              <li><b>Manfaat:</b> Menambahkan, mengubah role (<code>GURU</code> / <code>ADMIN</code>), menonaktifkan, atau menghapus akun pengelola portal manajemen ujian.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- BAGIAN 3: LANGKAH KERJA GURU -->
+        <div id="bantuan-langkah-guru" class="sub-bantuan-konten" style="display:none;">
+          <div class="box-info">
+            Panduan praktis bagi <b>Bapak/Ibu Guru Mata Pelajaran</b> mulai dari menyiapkan soal hingga mengambil nilai ujian siswa:
+          </div>
+          <ol style="padding-left:20px; margin:0;">
+            <li style="margin-bottom:10px;">
+              <b>Login ke Portal Manajemen:</b> Masukkan <b>Username / Nama Guru</b> dan <b>Password</b> Anda, lalu klik <b>🔐 Masuk ke Portal Manajemen</b>.
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Siapkan API Key Gemini (Opsional, 1x Saja):</b> Jika ingin membuat soal otomatis dengan AI, klik tombol <b>🤖 API Key Gemini</b> di pojok kanan atas dan tempel kunci API Anda (<code>AIzaSy...</code>).
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Pilih Mata Pelajaran di Tab Bank Soal:</b> Buka tab <b>📝 Bank & Generator Soal</b>, lalu pilih kode mata pelajaran Anda pada daftar dropdown.
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Susun Butir Soal:</b>
+              <ul style="margin-top:4px;">
+                <li>Klik <b>➕ Tambah Butir Soal</b> untuk mengetik soal secara manual, pilih tipe soal (<code>PG</code>, <code>PGK</code>, <code>BS</code>, atau <code>URAIAN</code>), isi opsi jawaban, dan tentukan <b>Kunci Jawaban</b>.</li>
+                <li>Atau klik <b>✨ Buat Soal Otomatis (Gemini AI)</b>, ketik materi pokok/tujuan pembelajaran, tentukan jumlah masing-masing tipe soal, lalu klik <b>🚀 Generate Soal Sekarang</b>.</li>
+              </ul>
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Wajib Simpan ke Server:</b> Setelah seluruh soal selesai diperiksa, klik tombol biru <b>💾 Simpan Semua Soal ke Server</b> dan tunggu hingga muncul notifikasi <i>Tersimpan!</i>.
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Bagikan Token Saat Ujian Dimulai:</b> Buka tab <b>📅 Jadwal & Token Ujian</b> untuk melihat kode <b>Token Ujian</b> (kolom berwarna kuning) dan sampaikan ke siswa di ruang ujian.
+            </li>
+            <li>
+              <b>Pantau & Cetak Nilai:</b> Buka tab <b>📡 Pemantauan & Hasil Ujian</b>, filter mata pelajaran dan kelas Anda, klik <b>↻ Refresh Status & Nilai</b>, lalu klik <b>📄 Detail</b> untuk memeriksa jawaban siswa atau <b>🖨️ Cetak Rekap Nilai</b> untuk menyimpan/mencetak daftar nilai.
+            </li>
+          </ol>
+        </div>
+
+        <!-- BAGIAN 4: LANGKAH KERJA ADMIN / PROKTOR -->
+        <div id="bantuan-langkah-admin" class="sub-bantuan-konten" style="display:none;">
+          <div class="box-info" style="background:#fef3c7; border-color:#f59e0b; color:#92400e;">
+            Panduan tugas khusus <b>Admin / Proktor Sekolah</b> sebelum dan selama pelaksanaan ujian berlangsung:
+          </div>
+          <ol style="padding-left:20px; margin:0;">
+            <li style="margin-bottom:10px;">
+              <b>Daftarkan Akun Guru (Tab 5):</b> Buka tab <b>🛡️ Kelola Akun Guru/Admin</b> untuk membuatkan akun masing-masing guru pengampu (Role: <code>GURU</code>) agar guru dapat menginput bank soalnya sendiri.
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Import Data Siswa & Cetak Kartu (Tab 3):</b>
+              <ul style="margin-top:4px;">
+                <li>Buka tab <b>👥 Kelola Peserta</b> > klik <b>📥 Import Massal Peserta (Copy-Paste dari Excel)</b>.</li>
+                <li>Salin 3 kolom dari Excel (<code>UserID [Tab] Nama Lengkap [Tab] Kelas</code>), tempel ke kotak yang tersedia, lalu klik <b>🚀 Proses Import Peserta</b>. Password 6 digit akan dibuatkan otomatis.</li>
+                <li>Pilih kelas pada filter, lalu klik <b>🖨️ Cetak Kartu Peserta (A4)</b> untuk mencetak kartu ujian (otomatis tertata rapi 10 kartu per lembar A4).</li>
+              </ul>
+            </li>
+            <li style="margin-bottom:10px;">
+              <b>Buat Jadwal & Atur Token Ujian (Tab 1):</b>
+              <ul style="margin-top:4px;">
+                <li>Buka tab <b>📅 Jadwal & Token Ujian</b>, isi <b>Kode Mapel</b> (harus sama dengan kode soal guru), <b>Nama Mapel</b>, <b>Target Kelas</b>, <b>Waktu Mulai</b>, dan <b>Waktu Selesai</b>.</li>
+                <li>Klik <b>🎲 Acak Token Baru</b>, pastikan status <b>AKTIF</b>, lalu klik <b>💾 Simpan Jadwal Baru</b>.</li>
+              </ul>
+            </li>
+            <li>
+              <b>Penanganan Siswa Terkunci Saat Ujian (Tab 4):</b>
+              <ul style="margin-top:4px;">
+                <li>Jika siswa keluar dari aplikasi ujian lebih dari 2 kali, status siswa di tab <b>📡 Pemantauan & Hasil Ujian</b> akan berubah merah menjadi <code>TERKUNCI</code>.</li>
+                <li>Setelah memeriksa kondisi siswa di ruang ujian, klik tombol oranye <b>🔓 Reset</b> pada baris nama siswa tersebut agar akunnya terbuka kembali dan siswa bisa melanjutkan pengerjaan.</li>
+              </ul>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div style="background:#f1f5f9; padding:12px 24px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #cbd5e1;">
+        <span style="font-size:12px; color:#64748b;">CBT Exam Online — SMK Negeri 1 Purwoasri</span>
+        <button type="button" class="btn btn-primary" onclick="tutupModalBantuan()">Mengerti & Tutup Panduan</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwMuxMhxJ8DVJoHpAiZb0t8zaViGe6k7smeqgO99toHj7S6Me17LW2djpd5qI1rBnh-Sw/exec";
 
@@ -640,6 +998,20 @@
     let daftarSoalEditor = [];
     let daftarPesertaGlobal = [];
     let barisJadwalDiedit = null;
+
+    // --- KONTROL MODAL BANTUAN ---
+    function bukaModalBantuan() {
+      document.getElementById("modal-bantuan-portal").style.display = "flex";
+    }
+    function tutupModalBantuan() {
+      document.getElementById("modal-bantuan-portal").style.display = "none";
+    }
+    function bukaSubBantuan(idSub, btnEl) {
+      document.querySelectorAll(".sub-bantuan-konten").forEach(el => el.style.display = "none");
+      document.querySelectorAll(".btn-sub-bantuan").forEach(b => b.classList.remove("active"));
+      document.getElementById(idSub).style.display = "block";
+      if (btnEl) btnEl.classList.add("active");
+    }
 
     // --- ANIMASI PARTIKEL SIANG / MALAM ---
     function inisialisasiAnimasiSuasana() {
