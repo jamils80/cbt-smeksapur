@@ -822,7 +822,7 @@
           <div class="langkah-box">
             <h4>Manfaat Tombol Bilah Atas <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
             <ul style="margin:4px 0 0 18px; padding:0;">
-              <li><b>🤖 API Key Gemini:</b> Digunakan untuk menyimpan kunci API Google Gemini pribadi Anda. Jika sudah terpasang, status di bawah judul berubah menjadi <b>✅ Terpasang</b> sehingga tombol pembuat soal AI otomatis siap digunakan.</li>
+              <li><b>🤖 API Key Gemini:</b> Digunakan untuk menyimpan kunci API Google Gemini pribadi Anda. Jika sudah terpasang, status di bawah judul berubah menjadi <b>✅ Terpasang</b> sehingga tombol pembuat soal AI (model <code>gemini-3.5-flash</code>) otomatis siap digunakan.</li>
               <li><b>🔑 Ganti Password:</b> Mengubah kata sandi login Anda sendiri (minimal 5 karakter). Setelah disimpan, sesi login Anda otomatis diperbarui tanpa perlu keluar.</li>
               <li><b>🚪 Keluar:</b> Menutup sesi dashboard dengan aman setelah selesai bekerja.</li>
             </ul>
@@ -968,7 +968,7 @@
 
               <!-- Kanan: Dialog Generator Gemini AI -->
               <rect x="472" y="52" width="334" height="202" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
-              <text x="639" y="74" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">✨ Generator Soal Gemini AI</text>
+              <text x="639" y="74" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">✨ Generator Soal Gemini 3.5 AI</text>
               <text x="486" y="92" font-size="9" font-weight="bold" fill="#475569">Tujuan Pembelajaran / Materi Pokok:</text>
               <rect x="486" y="97" width="306" height="52" rx="5" fill="#f8fafc" stroke="#cbd5e1"/>
               <text x="494" y="113" font-size="8.5" fill="#64748b">Contoh: Peserta didik mampu menganalisis</text>
@@ -998,7 +998,7 @@
           </div>
 
           <div class="langkah-box" style="border-left-color:#7c3aed;">
-            <h4>Cara Menyusun Soal (Manual maupun Gemini AI) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
+            <h4>Cara Menyusun Soal (Manual maupun Gemini 3.5 AI) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
             <ol style="margin:4px 0 0 20px; padding:0;">
               <li><b>Pilih Mata Pelajaran:</b> Tentukan mata pelajaran di kotak kiri atas untuk memuat bank soal yang sudah tersimpan di server.</li>
               <li><b>Cara 1 — Input Manual (➕ Tambah Butir Soal):</b>
@@ -1008,7 +1008,7 @@
                   <li>Untuk menyisipkan gambar/audio/video dari Google Drive, gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code>.</li>
                 </ul>
               </li>
-              <li><b>Cara 2 — Otomatis dengan AI (✨ Buat Soal Otomatis Gemini AI):</b> Ketik materi pokok / tujuan pembelajaran, tentukan jumlah butir <code>Jml PG</code>, <code>Jml PGK</code>, <code>Jml B/S</code>, dan <code>Jml Uraian</code>, lalu klik <b>🚀 Generate Soal Sekarang</b>.</li>
+              <li><b>Cara 2 — Otomatis dengan AI (✨ Buat Soal Otomatis Gemini AI):</b> Pilih model <b>Gemini 3.5 Flash</b>, ketik materi pokok / tujuan pembelajaran, tentukan jumlah butir <code>Jml PG</code>, <code>Jml PGK</code>, <code>Jml B/S</code>, dan <code>Jml Uraian</code>, lalu klik <b>🚀 Generate Soal Sekarang</b>.</li>
               <li><b>Wajib Simpan (💾 Simpan Semua Soal ke Server):</b> Setelah soal selesai diedit atau di-generate, klik tombol biru <b>💾 Simpan Semua Soal ke Server</b> agar tersimpan ke Google Sheets.</li>
             </ol>
           </div>
@@ -1779,9 +1779,14 @@
 
       const { value: formAI } = await Swal.fire({
         title: `✨ Generator Soal Gemini AI (${m.nama})`,
-        width: '600px',
+        width: '620px',
         html: `
           <div style="text-align:left;">
+            <label class="lbl">Model Gemini AI</label>
+            <select id="aiModel" style="width:100%; margin-bottom:10px; font-weight:700; color:#1e3a8a;">
+              <option value="gemini-3.5-flash" selected>Gemini 3.5 Flash (Rekomendasi Utama)</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash (Versi Terbaru)</option>
+            </select>
             <label class="lbl">Tujuan Pembelajaran / Materi Pokok</label>
             <textarea id="aiMateri" rows="3" style="width:100%; margin-bottom:10px;" placeholder="Contoh: Peserta didik mampu menganalisis konfigurasi VLAN dan routing statis pada jaringan komputer."></textarea>
             <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
@@ -1794,6 +1799,8 @@
         showCancelButton: true,
         confirmButtonText: '🚀 Generate Soal Sekarang',
         preConfirm: () => ({
+          model: document.getElementById('aiModel').value,
+          modelGemini: document.getElementById('aiModel').value,
           tujuanPembelajaran: document.getElementById('aiMateri').value.trim(),
           jumlahPG: document.getElementById('aiPG').value,
           jumlahPGK: document.getElementById('aiPGK').value,
@@ -1805,7 +1812,7 @@
       if (!formAI) return;
       if (!formAI.tujuanPembelajaran) return Swal.fire('Kosong', 'Tujuan pembelajaran / materi wajib diisi.', 'warning');
 
-      Swal.fire({ title: 'Gemini AI sedang menyusun soal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: `Menyusun soal dengan ${formAI.model}...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const json = await panggilGAS({
         aksi: "PORTAL_GENERATE_GEMINI",
         namaMapel: m.nama,
