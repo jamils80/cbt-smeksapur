@@ -90,6 +90,15 @@
       gap: 12px;
       margin-bottom: 14px;
     }
+    .opsi-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 900px) {
+      .opsi-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     label.lbl {
       display: block;
       font-size: 12px;
@@ -215,6 +224,29 @@
       padding: 16px;
       margin-bottom: 14px;
       background: #f8fafc;
+      transition: border-color 0.18s, opacity 0.18s, background 0.18s;
+    }
+    .kartu-soal-editor.soal-terpilih {
+      border-color: #3b82f6;
+      background: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    }
+    .kartu-soal-editor.soal-tidak-dipilih {
+      opacity: 0.65;
+      background: #f1f5f9;
+      border-style: dashed;
+    }
+    .toolbar-seleksi-soal {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #f1f5f9;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
     }
     .box-info {
       background: #eff6ff;
@@ -561,12 +593,12 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-purple" onclick="bukaDialogGenerateGemini()">✨ Buat Soal Otomatis (Gemini AI)</button>
             <button type="button" class="btn btn-success" onclick="tambahItemSoalBaru()">➕ Tambah Butir Soal</button>
-            <button type="button" class="btn btn-primary" onclick="simpanSemuaSoalMapel()">💾 Simpan Semua Soal ke Server</button>
+            <button type="button" id="btn-simpan-soal-terpilih" class="btn btn-primary" onclick="simpanSemuaSoalMapel()">💾 Simpan Soal Terpilih ke Server</button>
           </div>
         </div>
 
         <div class="box-info" style="font-size:12.5px;">
-          💡 <b>Tips Media Soal:</b> Gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code> di dalam pertanyaan atau pilihan jawaban.
+          💡 <b>Tips Media & Seleksi Soal:</b> Gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code> di dalam pertanyaan atau pilihan jawaban. Centang checkbox pada nomor soal yang ingin disimpan ke server.
         </div>
 
         <div id="wadah-editor-soal">
@@ -761,7 +793,6 @@
         <button type="button" onclick="tutupModalBantuan()" style="background:rgba(255,255,255,0.2); border:none; color:#fff; width:34px; height:34px; border-radius:8px; font-size:18px; font-weight:bold; cursor:pointer;">✕</button>
       </div>
 
-      <!-- Sub-Navigasi 6 Bagian Panduan Sesuai Aplikasi -->
       <div class="modal-bantuan-nav">
         <button type="button" class="btn-sub-bantuan active" onclick="bukaSubBantuan('bantuan-header', this)">🔝 Header, API & Password</button>
         <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-jadwal', this)">📅 1. Jadwal & Token</button>
@@ -772,514 +803,65 @@
       </div>
 
       <div class="modal-bantuan-body">
-
-        <!-- =============================================================== -->
-        <!-- SUB-1: HEADER, API KEY GEMINI & GANTI PASSWORD                  -->
-        <!-- =============================================================== -->
         <div id="bantuan-header" class="sub-bantuan-konten">
-          <div class="preview-gambar-box">
-            <div class="preview-gambar-caption">🖼️ Tampilan Bilah Atas & Dialog Pengaturan Akun</div>
-            <svg viewBox="0 0 820 215" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #cbd5e1;">
-              <!-- Header Bar -->
-              <rect x="10" y="10" width="800" height="52" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
-              <circle cx="36" cy="36" r="15" fill="#1e3a8a"/>
-              <text x="60" y="33" font-size="12" font-weight="bold" fill="#1e3a8a">PORTAL MANAJEMEN UJIAN CBT</text>
-              <text x="60" y="48" font-size="10" fill="#475569">Login sebagai: Abdul Jamil (ADMIN) • Gemini API: ✅ Terpasang</text>
-
-              <rect x="425" y="21" width="98" height="30" rx="6" fill="#0284c7"/>
-              <text x="474" y="40" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">📘 Bantuan</text>
-              <rect x="530" y="21" width="104" height="30" rx="6" fill="#7c3aed"/>
-              <text x="582" y="40" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">🤖 API Key Gemini</text>
-              <rect x="641" y="21" width="102" height="30" rx="6" fill="#e2e8f0"/>
-              <text x="692" y="40" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">🔑 Ganti Password</text>
-              <rect x="750" y="21" width="52" height="30" rx="6" fill="#dc2626"/>
-              <text x="776" y="40" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">🚪 Keluar</text>
-
-              <!-- Dialog Kiri: Pengaturan Gemini API Key -->
-              <rect x="25" y="75" width="375" height="128" rx="10" fill="#f8fafc" stroke="#7c3aed" stroke-width="1.8"/>
-              <text x="212" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Pengaturan Gemini API Key</text>
-              <text x="212" y="114" text-anchor="middle" font-size="9.5" fill="#64748b">Tempel Gemini API Key Anda (AIzaSy...)</text>
-              <rect x="45" y="123" width="335" height="30" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
-              <text x="55" y="142" font-size="10" fill="#94a3b8">Kosongkan untuk menghapus API Key</text>
-              <rect x="115" y="162" width="110" height="28" rx="6" fill="#6366f1"/>
-              <text x="170" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">Simpan API Key</text>
-              <rect x="233" y="162" width="65" height="28" rx="6" fill="#64748b"/>
-              <text x="265" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">Cancel</text>
-
-              <!-- Dialog Kanan: Ganti Password Akun -->
-              <rect x="420" y="75" width="375" height="128" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8"/>
-              <text x="607" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Ganti Password Akun</text>
-              <text x="607" y="114" text-anchor="middle" font-size="9.5" fill="#64748b">Masukkan password baru (minimal 5 karakter)</text>
-              <rect x="440" y="123" width="335" height="30" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
-              <text x="450" y="142" font-size="10" fill="#94a3b8">••••••••</text>
-              <rect x="505" y="162" width="115" height="28" rx="6" fill="#6366f1"/>
-              <text x="562" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">Simpan Password</text>
-              <rect x="628" y="162" width="65" height="28" rx="6" fill="#64748b"/>
-              <text x="660" y="180" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">Cancel</text>
-            </svg>
-          </div>
-
           <div class="langkah-box">
             <h4>Manfaat Tombol Bilah Atas <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
             <ul style="margin:4px 0 0 18px; padding:0;">
-              <li><b>🤖 API Key Gemini:</b> Digunakan untuk menyimpan kunci API Google Gemini pribadi Anda. Jika sudah terpasang, status di bawah judul berubah menjadi <b>✅ Terpasang</b> sehingga tombol pembuat soal AI (model <code>gemini-3.5-flash</code>) otomatis siap digunakan.</li>
-              <li><b>🔑 Ganti Password:</b> Mengubah kata sandi login Anda sendiri (minimal 5 karakter). Setelah disimpan, sesi login Anda otomatis diperbarui tanpa perlu keluar.</li>
+              <li><b>🤖 API Key Gemini:</b> Menyimpan kunci API Google Gemini pribadi Anda untuk mengaktifkan pembuat soal AI otomatis.</li>
+              <li><b>🔑 Ganti Password:</b> Mengubah kata sandi login Anda sendiri (minimal 5 karakter).</li>
               <li><b>🚪 Keluar:</b> Menutup sesi dashboard dengan aman setelah selesai bekerja.</li>
             </ul>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- SUB-2: TAB 1 - JADWAL & TOKEN UJIAN                             -->
-        <!-- =============================================================== -->
         <div id="bantuan-jadwal" class="sub-bantuan-konten" style="display:none;">
-          <div class="preview-gambar-box">
-            <div class="preview-gambar-caption">🖼️ Tampilan Tab 1: Pengaturan Jadwal, Target Kelas & Token Ujian</div>
-            <svg viewBox="0 0 820 235" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #cbd5e1;">
-              <!-- Form Baris 1 -->
-              <rect x="14" y="12" width="190" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="22" y="25" font-size="8.5" font-weight="bold" fill="#475569">Pilih Jadwal Tersedia</text>
-              <text x="22" y="40" font-size="9.5" fill="#1e293b">+ Tambah Jadwal Baru ▾</text>
-
-              <rect x="212" y="12" width="185" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="220" y="25" font-size="8.5" font-weight="bold" fill="#475569">Kode Mapel</text>
-              <text x="220" y="40" font-size="9.5" fill="#64748b">Contoh: KK-XI-TKJ</text>
-
-              <rect x="405" y="12" width="195" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="413" y="25" font-size="8.5" font-weight="bold" fill="#475569">Nama Mata Pelajaran</text>
-              <text x="413" y="40" font-size="9.5" fill="#64748b">Teknik Komputer & Jaringan</text>
-
-              <rect x="608" y="12" width="198" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="616" y="25" font-size="8.5" font-weight="bold" fill="#475569">Target Kelas</text>
-              <text x="616" y="40" font-size="9.5" fill="#64748b">XI TKJ atau SEMUA</text>
-
-              <!-- Form Baris 2 -->
-              <rect x="14" y="56" width="190" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="22" y="69" font-size="8.5" font-weight="bold" fill="#475569">Waktu Mulai Ujian</text>
-              <text x="22" y="84" font-size="9.5" fill="#1e293b">30/11/2026 07:00</text>
-
-              <rect x="212" y="56" width="185" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="220" y="69" font-size="8.5" font-weight="bold" fill="#475569">Waktu Selesai Ujian</text>
-              <text x="220" y="84" font-size="9.5" fill="#1e293b">06/12/2026 23:00</text>
-
-              <rect x="405" y="56" width="195" height="36" rx="6" fill="#fefce8" stroke="#f59e0b"/>
-              <text x="413" y="69" font-size="8.5" font-weight="bold" fill="#92400e">Token Ujian (6 Karakter)</text>
-              <text x="413" y="84" font-size="10.5" font-weight="bold" fill="#b45309">SKYPST</text>
-
-              <rect x="608" y="56" width="198" height="36" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="616" y="69" font-size="8.5" font-weight="bold" fill="#475569">Status Jadwal</text>
-              <text x="616" y="84" font-size="9.5" font-weight="bold" fill="#15803d">AKTIF ▾</text>
-
-              <!-- Tombol Aksi -->
-              <rect x="14" y="102" width="142" height="28" rx="6" fill="#1d4ed8"/>
-              <text x="85" y="120" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">💾 Simpan Jadwal Baru</text>
-              <rect x="164" y="102" width="132" height="28" rx="6" fill="#d97706"/>
-              <text x="230" y="120" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">🎲 Acak Token Baru</text>
-              <rect x="304" y="102" width="110" height="28" rx="6" fill="#e2e8f0"/>
-              <text x="359" y="120" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">↻ Refresh Data</text>
-
-              <!-- Tabel Jadwal -->
-              <rect x="14" y="140" width="792" height="82" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
-              <rect x="14" y="140" width="792" height="24" rx="4" fill="#f1f5f9"/>
-              <text x="24" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Kode</text>
-              <text x="105" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Nama Mata Pelajaran</text>
-              <text x="265" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Target Kelas</text>
-              <text x="355" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Waktu Mulai - Selesai</text>
-              <text x="515" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Token</text>
-              <text x="585" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Soal</text>
-              <text x="640" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Status</text>
-              <text x="715" y="156" font-size="9.5" font-weight="bold" fill="#0f172a">Aksi</text>
-
-              <text x="24" y="185" font-size="10" font-weight="bold" fill="#0f172a">KK-XI-TKJ</text>
-              <text x="105" y="185" font-size="10" fill="#334155">Teknik Komputer & Jaringan</text>
-              <rect x="265" y="173" width="54" height="16" rx="8" fill="#dbeafe"/>
-              <text x="292" y="184" text-anchor="middle" font-size="9" font-weight="bold" fill="#1e40af">XI TKJ</text>
-              <text x="355" y="185" font-size="9" fill="#475569">2026-11-30 s/d 12-06</text>
-              <rect x="512" y="172" width="54" height="18" rx="4" fill="#fef3c7"/>
-              <text x="539" y="185" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#b45309">SKYPST</text>
-              <text x="585" y="185" font-size="10" font-weight="bold" fill="#0f172a">81 soal</text>
-              <rect x="636" y="173" width="46" height="16" rx="8" fill="#dcfce7"/>
-              <text x="659" y="184" text-anchor="middle" font-size="9" font-weight="bold" fill="#15803d">AKTIF</text>
-              <rect x="705" y="172" width="44" height="18" rx="4" fill="#d97706"/>
-              <text x="727" y="184" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">✏️ Edit</text>
-              <rect x="753" y="172" width="46" height="18" rx="4" fill="#dc2626"/>
-              <text x="776" y="184" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">🗑️ Hapus</text>
-            </svg>
-          </div>
-
           <div class="langkah-box">
             <h4>Manfaat & Langkah Penggunaan Tab 1 <span class="tag-akses tag-semua">GURU: LIHAT TOKEN</span> <span class="tag-akses tag-admin">ADMIN: ATUR JADWAL</span></h4>
             <ol style="margin:4px 0 0 20px; padding:0;">
-              <li><b>Membuat Jadwal Baru (Admin):</b> Isi <b>Kode Mapel</b> (contoh: <code>KK-XI-TKJ</code>), <b>Nama Mata Pelajaran</b>, dan <b>Target Kelas</b> (pisahkan dengan koma jika lebih dari satu kelas, atau ketik <code>SEMUA</code>).</li>
-              <li><b>Mengatur Waktu & Token:</b> Tentukan <b>Waktu Mulai</b> dan <b>Waktu Selesai</b> ujian, klik <b>🎲 Acak Token Baru</b> untuk membuat 6 digit kode token keamanan, pastikan status <b>AKTIF</b>, lalu klik <b>💾 Simpan Jadwal Baru</b>.</li>
-              <li><b>Mengedit / Menghapus Jadwal (Admin):</b> Klik tombol kuning <b>✏️ Edit</b> pada baris jadwal di tabel (atau pilih lewat dropdown atas) untuk memperbarui jam/token, lalu klik <b>💾 Simpan Perubahan Jadwal</b>.</li>
-              <li><b>Membagikan Token (Guru):</b> Guru dapat melihat kolom <b>Token Ujian</b> (kotak kuning) dan <b>Jumlah Soal</b> pada tabel ini untuk diberikan kepada siswa di ruang ujian.</li>
+              <li><b>Membuat Jadwal Baru (Admin):</b> Isi <b>Kode Mapel</b>, <b>Nama Mata Pelajaran</b>, dan <b>Target Kelas</b> (pisahkan dengan koma atau ketik <code>SEMUA</code>).</li>
+              <li><b>Mengatur Waktu & Token:</b> Tentukan <b>Waktu Mulai</b> dan <b>Waktu Selesai</b> ujian, klik <b>🎲 Acak Token Baru</b>, pastikan status <b>AKTIF</b>, lalu klik <b>💾 Simpan Jadwal Baru</b>.</li>
             </ol>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- SUB-3: TAB 2 - BANK & GENERATOR SOAL (MANUAL + GEMINI AI)       -->
-        <!-- =============================================================== -->
         <div id="bantuan-soal" class="sub-bantuan-konten" style="display:none;">
-          <div class="preview-gambar-box">
-            <div class="preview-gambar-caption">🖼️ Tampilan Tab 2: Editor Butir Soal Manual & Pop-up Generator Gemini AI</div>
-            <svg viewBox="0 0 820 265" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #cbd5e1;">
-              <!-- Baris Atas Pilihan Mapel & 3 Tombol -->
-              <rect x="14" y="10" width="275" height="32" rx="6" fill="#fff" stroke="#cbd5e1"/>
-              <text x="24" y="30" font-size="10" fill="#1e293b">KK-XI-TKJ - Teknik Komputer & Jaringan ▾</text>
-
-              <rect x="298" y="10" width="185" height="32" rx="6" fill="#7c3aed"/>
-              <text x="390" y="30" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">✨ Buat Soal Otomatis (Gemini AI)</text>
-
-              <rect x="490" y="10" width="138" height="32" rx="6" fill="#16a34a"/>
-              <text x="559" y="30" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">➕ Tambah Butir Soal</text>
-
-              <rect x="635" y="10" width="171" height="32" rx="6" fill="#1d4ed8"/>
-              <text x="720" y="30" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">💾 Simpan Semua Soal</text>
-
-              <!-- Kiri: Kartu Editor Soal Manual -->
-              <rect x="14" y="52" width="445" height="202" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-              <text x="26" y="72" font-size="11" font-weight="bold" fill="#1e3a8a">SOAL NOMOR 1</text>
-              <rect x="275" y="58" width="120" height="22" rx="5" fill="#fff" stroke="#cbd5e1"/>
-              <text x="283" y="73" font-size="9.5" fill="#1e293b">Pilihan Ganda (PG) ▾</text>
-              <rect x="401" y="58" width="48" height="22" rx="5" fill="#dc2626"/>
-              <text x="425" y="73" text-anchor="middle" font-size="9" font-weight="bold" fill="#fff">🗑️ Hapus</text>
-
-              <text x="26" y="92" font-size="9" font-weight="bold" fill="#475569">Pertanyaan / Stimulus Soal:</text>
-              <rect x="26" y="97" width="422" height="46" rx="5" fill="#fff" stroke="#cbd5e1"/>
-              <text x="34" y="114" font-size="9" fill="#94a3b8">Ketik soal... Bisa sisipkan [IMG:link_gdrive]</text>
-
-              <rect x="26" y="152" width="134" height="26" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="32" y="168" font-size="8.5" fill="#64748b">Opsi A / Pernyataan 1</text>
-              <rect x="168" y="152" width="134" height="26" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="174" y="168" font-size="8.5" fill="#64748b">Opsi B / Pernyataan 2</text>
-              <rect x="310" y="152" width="138" height="26" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="316" y="168" font-size="8.5" fill="#64748b">Opsi C / Pernyataan 3</text>
-
-              <rect x="26" y="186" width="134" height="26" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="32" y="202" font-size="8.5" fill="#64748b">Opsi D / Pernyataan 4</text>
-              <rect x="168" y="186" width="134" height="26" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="174" y="202" font-size="8.5" fill="#64748b">Opsi E / Pernyataan 5</text>
-              <rect x="310" y="186" width="138" height="26" rx="4" fill="#fefce8" stroke="#f59e0b"/>
-              <text x="318" y="202" font-size="9.5" font-weight="bold" fill="#0f172a">Kunci: A</text>
-
-              <text x="26" y="232" font-size="8.5" fill="#475569">Format Kunci: PG = A | PGK = A,C | BS = B,S,B</text>
-
-              <!-- Kanan: Dialog Generator Gemini AI -->
-              <rect x="472" y="52" width="334" height="202" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="2"/>
-              <text x="639" y="74" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#334155">✨ Generator Soal Gemini 3.5 AI</text>
-              <text x="486" y="92" font-size="9" font-weight="bold" fill="#475569">Tujuan Pembelajaran / Materi Pokok:</text>
-              <rect x="486" y="97" width="306" height="52" rx="5" fill="#f8fafc" stroke="#cbd5e1"/>
-              <text x="494" y="113" font-size="8.5" fill="#64748b">Contoh: Peserta didik mampu menganalisis</text>
-              <text x="494" y="125" font-size="8.5" fill="#64748b">konfigurasi VLAN dan routing statis...</text>
-
-              <rect x="486" y="162" width="70" height="28" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="521" y="173" text-anchor="middle" font-size="7.5" fill="#64748b">Jml PG</text>
-              <text x="521" y="185" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">5</text>
-
-              <rect x="564" y="162" width="70" height="28" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="599" y="173" text-anchor="middle" font-size="7.5" fill="#64748b">Jml PGK</text>
-              <text x="599" y="185" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">0</text>
-
-              <rect x="642" y="162" width="70" height="28" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="677" y="173" text-anchor="middle" font-size="7.5" fill="#64748b">Jml B/S</text>
-              <text x="677" y="185" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">0</text>
-
-              <rect x="720" y="162" width="72" height="28" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="756" y="173" text-anchor="middle" font-size="7.5" fill="#64748b">Jml Uraian</text>
-              <text x="756" y="185" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f172a">0</text>
-
-              <rect x="525" y="206" width="145" height="28" rx="6" fill="#6366f1"/>
-              <text x="597" y="224" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">🚀 Generate Soal Sekarang</text>
-              <rect x="678" y="206" width="65" height="28" rx="6" fill="#64748b"/>
-              <text x="710" y="224" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">Cancel</text>
-            </svg>
-          </div>
-
           <div class="langkah-box" style="border-left-color:#7c3aed;">
-            <h4>Cara Menyusun Soal (Manual maupun Gemini 3.5 AI) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
+            <h4>Cara Menyusun Soal (Manual maupun Gemini AI) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
             <ol style="margin:4px 0 0 20px; padding:0;">
               <li><b>Pilih Mata Pelajaran:</b> Tentukan mata pelajaran di kotak kiri atas untuk memuat bank soal yang sudah tersimpan di server.</li>
-              <li><b>Cara 1 — Input Manual (➕ Tambah Butir Soal):</b>
-                <ul style="margin:3px 0 3px 16px;">
-                  <li>Pilih jenis soal: <b>Pilihan Ganda (PG)</b>, <b>PG Kompleks (PGK)</b>, <b>Benar / Salah (BS)</b>, atau <b>Uraian / Esai</b>.</li>
-                  <li>Isi <b>Kunci Jawaban</b> sesuai format: <code>A</code> (untuk PG), <code>A,C</code> (untuk PGK), atau <code>B,S,B</code> (untuk BS).</li>
-                  <li>Untuk menyisipkan gambar/audio/video dari Google Drive, gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code>.</li>
-                </ul>
-              </li>
-              <li><b>Cara 2 — Otomatis dengan AI (✨ Buat Soal Otomatis Gemini AI):</b> Pilih model <b>Gemini 3.5 Flash</b>, ketik materi pokok / tujuan pembelajaran, tentukan jumlah butir <code>Jml PG</code>, <code>Jml PGK</code>, <code>Jml B/S</code>, dan <code>Jml Uraian</code>, lalu klik <b>🚀 Generate Soal Sekarang</b>.</li>
-              <li><b>Wajib Simpan (💾 Simpan Semua Soal ke Server):</b> Setelah soal selesai diedit atau di-generate, klik tombol biru <b>💾 Simpan Semua Soal ke Server</b> agar tersimpan ke Google Sheets.</li>
+              <li><b>Seleksi Butir Soal:</b> Gunakan kotak centang (checkbox) di sebelah kiri nomor soal untuk memilih soal mana saja yang akan disimpan ke server.</li>
+              <li><b>Kunci Jawaban Luas:</b> Kotak kunci jawaban membentang penuh selebar kotak pertanyaan; untuk soal <b>Uraian / Esai</b> otomatis berbentuk area teks multi-baris untuk rubrik penilaian.</li>
+              <li><b>Simpan ke Server:</b> Klik tombol biru <b>💾 Simpan Soal Terpilih ke Server</b> untuk menyimpan butir soal yang tercentang ke Google Sheets.</li>
             </ol>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- SUB-4: TAB 3 - KELOLA PESERTA & EDIT PESERTA                    -->
-        <!-- =============================================================== -->
         <div id="bantuan-peserta" class="sub-bantuan-konten" style="display:none;">
-          <div class="preview-gambar-box">
-            <div class="preview-gambar-caption">🖼️ Tampilan Tab 3: Import Massal, Cetak Kartu A4 & Pop-up Edit Peserta</div>
-            <svg viewBox="0 0 820 225" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #cbd5e1;">
-              <!-- Kiri: Toolbar & Fitur Peserta -->
-              <rect x="14" y="12" width="465" height="200" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-              <text x="26" y="32" font-size="11" font-weight="bold" fill="#1e3a8a">Manajemen Data & Kartu Ujian Peserta</text>
-
-              <rect x="26" y="42" width="440" height="26" rx="5" fill="#e0e7ff" stroke="#93c5fd"/>
-              <text x="36" y="59" font-size="9.5" font-weight="bold" fill="#1e3a8a">📥 Import Massal Peserta (Copy-Paste 3 Kolom dari Excel)</text>
-
-              <rect x="26" y="76" width="135" height="26" rx="5" fill="#fff" stroke="#cbd5e1"/>
-              <text x="34" y="93" font-size="9" fill="#334155">Kelas XI TKJ ▾</text>
-              <rect x="167" y="76" width="158" height="26" rx="5" fill="#16a34a"/>
-              <text x="246" y="93" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">🖨️ Cetak Kartu Peserta (A4)</text>
-              <rect x="331" y="76" width="135" height="26" rx="5" fill="#1d4ed8"/>
-              <text x="398" y="93" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">↻ Muat Ulang</text>
-
-              <!-- Mini Tabel Peserta -->
-              <rect x="26" y="112" width="440" height="88" rx="5" fill="#fff" stroke="#cbd5e1"/>
-              <rect x="26" y="112" width="440" height="20" rx="3" fill="#f1f5f9"/>
-              <text x="34" y="125" font-size="8.5" font-weight="bold" fill="#0f172a">UserID</text>
-              <text x="85" y="125" font-size="8.5" font-weight="bold" fill="#0f172a">Password</text>
-              <text x="155" y="125" font-size="8.5" font-weight="bold" fill="#0f172a">Nama Peserta</text>
-              <text x="275" y="125" font-size="8.5" font-weight="bold" fill="#0f172a">Kelas</text>
-              <text x="335" y="125" font-size="8.5" font-weight="bold" fill="#0f172a">Status</text>
-              <text x="395" y="125" font-size="8.5" font-weight="bold" fill="#0f172a">Aksi</text>
-
-              <text x="34" y="148" font-size="9.5" font-weight="bold" fill="#0f172a">100</text>
-              <rect x="82" y="137" width="52" height="15" rx="3" fill="#e2e8f0"/>
-              <text x="108" y="148" text-anchor="middle" font-size="9" font-weight="bold" fill="#0f172a">121212</text>
-              <text x="155" y="148" font-size="9.5" fill="#334155">jamil</text>
-              <text x="275" y="148" font-size="9" font-weight="bold" fill="#1e3a8a">XI TKJ</text>
-              <rect x="332" y="137" width="44" height="15" rx="7" fill="#dcfce7"/>
-              <text x="354" y="148" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#15803d">AKTIF</text>
-              <rect x="386" y="137" width="38" height="16" rx="3" fill="#d97706"/>
-              <text x="405" y="148" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">✏️ Edit</text>
-              <rect x="427" y="137" width="34" height="16" rx="3" fill="#dc2626"/>
-              <text x="444" y="148" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">🗑️</text>
-
-              <text x="246" y="182" text-anchor="middle" font-size="8.5" fill="#64748b">Format cetak otomatis 2 kolom × 5 baris = 10 kartu per lembar A4</text>
-
-              <!-- Kanan: Dialog Edit Peserta -->
-              <rect x="494" y="12" width="312" height="200" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
-              <text x="650" y="33" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">Edit Peserta (100)</text>
-
-              <text x="512" y="50" font-size="8.5" font-weight="bold" fill="#475569">UserID / NIS</text>
-              <rect x="512" y="54" width="132" height="24" rx="4" fill="#fff" stroke="#93c5fd" stroke-width="1.5"/>
-              <text x="520" y="70" font-size="9.5" fill="#0f172a">100</text>
-
-              <text x="654" y="50" font-size="8.5" font-weight="bold" fill="#475569">Kelas</text>
-              <rect x="654" y="54" width="134" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="662" y="70" font-size="9.5" fill="#0f172a">XI TKJ</text>
-
-              <text x="512" y="92" font-size="8.5" font-weight="bold" fill="#475569">Nama Peserta</text>
-              <rect x="512" y="96" width="276" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="520" y="112" font-size="9.5" fill="#0f172a">jamil</text>
-
-              <text x="512" y="134" font-size="8.5" font-weight="bold" fill="#475569">Password (6 Digit)</text>
-              <rect x="512" y="138" width="132" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="520" y="154" font-size="9.5" fill="#0f172a">121212</text>
-
-              <text x="654" y="134" font-size="8.5" font-weight="bold" fill="#475569">Status Akun</text>
-              <rect x="654" y="138" width="134" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="662" y="154" font-size="9.5" font-weight="bold" fill="#15803d">AKTIF ▾</text>
-
-              <rect x="545" y="174" width="115" height="26" rx="5" fill="#6366f1"/>
-              <text x="602" y="191" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">Simpan Perubahan</text>
-              <rect x="668" y="174" width="65" height="26" rx="5" fill="#64748b"/>
-              <text x="700" y="191" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">Cancel</text>
-            </svg>
-          </div>
-
           <div class="langkah-box" style="border-left-color:#16a34a;">
             <h4>Manfaat & Langkah Penggunaan Tab 3 <span class="tag-akses tag-admin">KHUSUS ADMIN</span></h4>
             <ol style="margin:4px 0 0 20px; padding:0;">
-              <li><b>Tambah Satu Peserta / Import Massal Excel:</b> Isi form atas untuk menambah satuan (password 6 digit dibuat otomatis jika dikosongkan), atau klik <b>📥 Import Massal Peserta</b> lalu tempel 3 kolom langsung dari Excel (<code>UserID [Tab] Nama Lengkap [Tab] Kelas</code>).</li>
-              <li><b>Edit Data & Status Blokir Peserta:</b> Klik tombol <b>✏️ Edit</b> pada baris siswa untuk memperbaiki NIS, Nama, Kelas, Password, atau mengubah status akun menjadi <b>AKTIF / BLOKIR</b>.</li>
-              <li><b>Cetak Kartu Ujian A4:</b> Pilih kelas tertentu pada dropdown filter kelas, lalu klik <b>🖨️ Cetak Kartu Peserta (A4)</b>. Sistem otomatis menata kartu dengan kop sekolah menjadi <b>10 kartu per lembar kertas A4</b> siap potong.</li>
+              <li><b>Tambah / Import Peserta:</b> Tambah satuan atau tempel 3 kolom dari Excel (<code>UserID [Tab] Nama Lengkap [Tab] Kelas</code>).</li>
+              <li><b>Cetak Kartu Ujian A4:</b> Pilih filter kelas lalu klik <b>🖨️ Cetak Kartu Peserta (A4)</b> (10 kartu per lembar kertas A4).</li>
             </ol>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- SUB-5: TAB 4 - PEMANTAUAN & HASIL UJIAN                         -->
-        <!-- =============================================================== -->
         <div id="bantuan-monitor" class="sub-bantuan-konten" style="display:none;">
-          <div class="preview-gambar-box">
-            <div class="preview-gambar-caption">🖼️ Tampilan Tab 4: Pemantauan Live Proctoring, Pelanggaran & Reset Sesi</div>
-            <svg viewBox="0 0 820 195" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #cbd5e1;">
-              <!-- Filter Bar -->
-              <rect x="14" y="10" width="275" height="30" rx="6" fill="#fff" stroke="#cbd5e1"/>
-              <text x="24" y="29" font-size="9.5" fill="#334155">-- Semua Mata Pelajaran -- ▾</text>
-              <rect x="297" y="10" width="165" height="30" rx="6" fill="#fff" stroke="#cbd5e1"/>
-              <text x="307" y="29" font-size="9.5" fill="#94a3b8">Semua / XI-TKJ-1</text>
-              <rect x="470" y="10" width="168" height="30" rx="6" fill="#1d4ed8"/>
-              <text x="554" y="29" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">↻ Refresh Status & Nilai</text>
-              <rect x="646" y="10" width="160" height="30" rx="6" fill="#16a34a"/>
-              <text x="726" y="29" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">🖨️ Cetak Rekap Nilai</text>
-
-              <!-- Tabel Monitoring -->
-              <rect x="14" y="48" width="792" height="136" rx="6" fill="#fff" stroke="#cbd5e1"/>
-              <rect x="14" y="48" width="792" height="22" rx="4" fill="#f1f5f9"/>
-              <text x="24" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">ID</text>
-              <text x="58" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Nama Peserta</text>
-              <text x="215" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Kelas</text>
-              <text x="275" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Status</text>
-              <text x="375" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Pelanggaran</text>
-              <text x="455" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Skor</text>
-              <text x="505" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Keterangan / Update</text>
-              <text x="695" y="63" font-size="8.5" font-weight="bold" fill="#0f172a">Aksi</text>
-
-              <!-- Baris 1: SELESAI -->
-              <text x="24" y="88" font-size="9" font-weight="bold" fill="#0f172a">2</text>
-              <text x="58" y="88" font-size="9" fill="#334155">ALFI RAHMA DWI CAHYANI</text>
-              <text x="215" y="88" font-size="9" fill="#334155">XI TKJ</text>
-              <rect x="272" y="77" width="60" height="15" rx="7" fill="#dcfce7"/>
-              <text x="302" y="88" text-anchor="middle" font-size="8" font-weight="bold" fill="#15803d">SELESAI</text>
-              <text x="385" y="88" font-size="9" fill="#334155">0 / 2</text>
-              <text x="455" y="88" font-size="9.5" font-weight="bold" fill="#15803d">62.96</text>
-              <text x="505" y="88" font-size="8.5" fill="#475569">Selesai Normal (51/81 benar)</text>
-              <rect x="688" y="76" width="52" height="17" rx="4" fill="#1d4ed8"/>
-              <text x="714" y="88" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">📄 Detail</text>
-              <rect x="744" y="76" width="52" height="17" rx="4" fill="#d97706"/>
-              <text x="770" y="88" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">🔓 Reset</text>
-
-              <!-- Baris 2: MENGERJAKAN -->
-              <text x="24" y="118" font-size="9" font-weight="bold" fill="#0f172a">1</text>
-              <text x="58" y="118" font-size="9" fill="#334155">ACHMAD MUZAKKI PUTRA S.</text>
-              <text x="215" y="118" font-size="9" fill="#334155">XI TKJ</text>
-              <rect x="272" y="107" width="84" height="15" rx="7" fill="#dbeafe"/>
-              <text x="314" y="118" text-anchor="middle" font-size="8" font-weight="bold" fill="#1e40af">MENGERJAKAN</text>
-              <text x="385" y="118" font-size="9" fill="#334155">0 / 2</text>
-              <text x="455" y="118" font-size="9.5" font-weight="bold" fill="#15803d">0</text>
-              <text x="505" y="118" font-size="8.5" fill="#475569">Di-reset oleh Abdul Jamil</text>
-              <rect x="688" y="106" width="52" height="17" rx="4" fill="#1d4ed8"/>
-              <text x="714" y="118" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">📄 Detail</text>
-              <rect x="744" y="106" width="52" height="17" rx="4" fill="#d97706"/>
-              <text x="770" y="118" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">🔓 Reset</text>
-
-              <!-- Baris 3: TERKUNCI -->
-              <text x="24" y="148" font-size="9" font-weight="bold" fill="#0f172a">100</text>
-              <text x="58" y="148" font-size="9" fill="#334155">Contoh Siswa Melanggar</text>
-              <text x="215" y="148" font-size="9" fill="#334155">XI TKJ</text>
-              <rect x="272" y="137" width="66" height="15" rx="7" fill="#fee2e2"/>
-              <text x="305" y="148" text-anchor="middle" font-size="8" font-weight="bold" fill="#b91c1c">TERKUNCI</text>
-              <text x="385" y="148" font-size="9" font-weight="bold" fill="#dc2626">2 / 2</text>
-              <text x="455" y="148" font-size="9.5" font-weight="bold" fill="#64748b">-</text>
-              <text x="505" y="148" font-size="8.5" fill="#b91c1c">Keluar aplikasi ujian 2x</text>
-              <rect x="688" y="136" width="52" height="17" rx="4" fill="#1d4ed8"/>
-              <text x="714" y="148" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">📄 Detail</text>
-              <rect x="744" y="136" width="52" height="17" rx="4" fill="#d97706"/>
-              <text x="770" y="148" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">🔓 Reset</text>
-            </svg>
-          </div>
-
           <div class="langkah-box" style="border-left-color:#0284c7;">
             <h4>Manfaat & Langkah Penggunaan Tab 4 <span class="tag-akses tag-semua">GURU: NILAI & DETAIL</span> <span class="tag-akses tag-admin">ADMIN: + RESET SESI</span></h4>
             <ul style="margin:4px 0 0 18px; padding:0;">
-              <li><b>Memahami Badge Status:</b>
-                <span class="badge bg-aktif">MENGERJAKAN</span> = siswa sedang aktif mengerjakan soal;
-                <span class="badge bg-selesai">SELESAI</span> = ujian telah dikumpulkan dan skor otomatis dihitung;
-                <span class="badge bg-terkunci">TERKUNCI</span> = siswa keluar layar ujian <b>2 / 2 kali</b>.
-              </li>
-              <li><b>Membuka Kunci Siswa (🔓 Reset — Khusus Admin):</b> Klik tombol oranye <b>🔓 Reset</b> pada baris siswa yang terkunci. Hitungan pelanggaran kembali ke <code>0 / 2</code> dan riwayatnya tercatat di kolom keterangan (<i>"Di-reset oleh..."</i>).</li>
-              <li><b>Melihat Rincian Jawaban (📄 Detail):</b> Klik <b>📄 Detail</b> untuk memeriksa perbandingan jawaban siswa dengan kunci jawaban pada setiap nomor soal.</li>
-              <li><b>Mencetak Daftar Nilai (🖨️ Cetak Rekap Nilai):</b> Filter mata pelajaran & kelas terlebih dahulu, klik <b>↻ Refresh Status & Nilai</b>, lalu klik <b>🖨️ Cetak Rekap Nilai</b>.</li>
+              <li><b>Membuka Kunci Siswa (🔓 Reset):</b> Membuka kunci peserta yang melanggar 2x kembali ke hitungan <code>0 / 2</code>.</li>
+              <li><b>Melihat Rincian Jawaban (📄 Detail) & Cetak Rekap Nilai (🖨️).</b></li>
             </ul>
           </div>
         </div>
 
-        <!-- =============================================================== -->
-        <!-- SUB-6: TAB 5 - KELOLA AKUN GURU / ADMIN                         -->
-        <!-- =============================================================== -->
         <div id="bantuan-akun" class="sub-bantuan-konten" style="display:none;">
-          <div class="preview-gambar-box">
-            <div class="preview-gambar-caption">🖼️ Tampilan Tab 5: Tambah Akun Baru & Pop-up Edit Akun Guru / Admin</div>
-            <svg viewBox="0 0 820 225" style="width:100%; height:auto; background:#fff; border-radius:8px; border:1px solid #cbd5e1;">
-              <!-- Kiri: Form Tambah Akun & Tabel -->
-              <rect x="14" y="12" width="465" height="200" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-              <text x="26" y="32" font-size="11" font-weight="bold" fill="#1e3a8a">Manajemen Akun Pengelola Portal</text>
-
-              <rect x="26" y="42" width="140" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="33" y="57" font-size="8.5" fill="#64748b">Username: budi</text>
-              <rect x="172" y="42" width="165" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="179" y="57" font-size="8.5" fill="#64748b">Nama: Budi Santoso, S.Pd</text>
-              <rect x="343" y="42" width="122" height="24" rx="4" fill="#1d4ed8"/>
-              <text x="404" y="57" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">➕ Tambah Akun</text>
-
-              <!-- Mini Tabel Akun -->
-              <rect x="26" y="76" width="440" height="124" rx="5" fill="#fff" stroke="#cbd5e1"/>
-              <rect x="26" y="76" width="440" height="20" rx="3" fill="#f1f5f9"/>
-              <text x="34" y="89" font-size="8.5" font-weight="bold" fill="#0f172a">Username</text>
-              <text x="105" y="89" font-size="8.5" font-weight="bold" fill="#0f172a">Nama Lengkap</text>
-              <text x="215" y="89" font-size="8.5" font-weight="bold" fill="#0f172a">Role</text>
-              <text x="275" y="89" font-size="8.5" font-weight="bold" fill="#0f172a">Status</text>
-              <text x="330" y="89" font-size="8.5" font-weight="bold" fill="#0f172a">API Key</text>
-              <text x="395" y="89" font-size="8.5" font-weight="bold" fill="#0f172a">Aksi</text>
-
-              <text x="34" y="112" font-size="9" font-weight="bold" fill="#0f172a">admin</text>
-              <text x="105" y="112" font-size="9" fill="#334155">Abdul Jamil</text>
-              <rect x="212" y="101" width="44" height="15" rx="7" fill="#fee2e2"/>
-              <text x="234" y="112" text-anchor="middle" font-size="8" font-weight="bold" fill="#b91c1c">ADMIN</text>
-              <rect x="270" y="101" width="44" height="15" rx="7" fill="#dcfce7"/>
-              <text x="292" y="112" text-anchor="middle" font-size="8" font-weight="bold" fill="#15803d">AKTIF</text>
-              <text x="330" y="112" font-size="8.5" fill="#15803d">✅ Ada</text>
-              <rect x="386" y="101" width="38" height="16" rx="3" fill="#d97706"/>
-              <text x="405" y="112" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">✏️ Edit</text>
-              <rect x="427" y="101" width="34" height="16" rx="3" fill="#dc2626"/>
-              <text x="444" y="112" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">🗑️</text>
-
-              <text x="34" y="138" font-size="9" font-weight="bold" fill="#0f172a">guru</text>
-              <text x="105" y="138" font-size="9" fill="#334155">Abdul Jamil</text>
-              <rect x="212" y="127" width="44" height="15" rx="7" fill="#dbeafe"/>
-              <text x="234" y="138" text-anchor="middle" font-size="8" font-weight="bold" fill="#1e40af">GURU</text>
-              <rect x="270" y="127" width="44" height="15" rx="7" fill="#dcfce7"/>
-              <text x="292" y="138" text-anchor="middle" font-size="8" font-weight="bold" fill="#15803d">AKTIF</text>
-              <text x="330" y="138" font-size="8.5" fill="#64748b">-</text>
-              <rect x="386" y="127" width="38" height="16" rx="3" fill="#d97706"/>
-              <text x="405" y="138" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">✏️ Edit</text>
-              <rect x="427" y="127" width="34" height="16" rx="3" fill="#dc2626"/>
-              <text x="444" y="138" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#fff">🗑️</text>
-
-              <!-- Kanan: Dialog Edit Akun -->
-              <rect x="494" y="12" width="312" height="200" rx="8" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
-              <text x="650" y="33" text-anchor="middle" font-size="12" font-weight="bold" fill="#334155">Edit Akun (admin)</text>
-
-              <text x="512" y="50" font-size="8.5" font-weight="bold" fill="#475569">Username Login</text>
-              <rect x="512" y="54" width="132" height="24" rx="4" fill="#fff" stroke="#93c5fd" stroke-width="1.5"/>
-              <text x="520" y="70" font-size="9.5" fill="#0f172a">admin</text>
-
-              <text x="654" y="50" font-size="8.5" font-weight="bold" fill="#475569">Role / Hak Akses</text>
-              <rect x="654" y="54" width="134" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="662" y="70" font-size="9.5" font-weight="bold" fill="#b91c1c">ADMIN ▾</text>
-
-              <text x="512" y="92" font-size="8.5" font-weight="bold" fill="#475569">Nama Lengkap</text>
-              <rect x="512" y="96" width="132" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="520" y="112" font-size="9.5" fill="#0f172a">Abdul Jamil</text>
-
-              <text x="654" y="92" font-size="8.5" font-weight="bold" fill="#475569">Status Akun</text>
-              <rect x="654" y="96" width="134" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="662" y="112" font-size="9.5" font-weight="bold" fill="#15803d">AKTIF ▾</text>
-
-              <text x="512" y="134" font-size="8.5" font-weight="bold" fill="#475569">Password Baru & Gemini API Key</text>
-              <rect x="512" y="138" width="276" height="24" rx="4" fill="#fff" stroke="#cbd5e1"/>
-              <text x="520" y="154" font-size="8.5" fill="#64748b">Kosongkan password jika tidak diubah</text>
-
-              <rect x="545" y="174" width="115" height="26" rx="5" fill="#6366f1"/>
-              <text x="602" y="191" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">Simpan Perubahan</text>
-              <rect x="668" y="174" width="65" height="26" rx="5" fill="#64748b"/>
-              <text x="700" y="191" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#fff">Batal</text>
-            </svg>
-          </div>
-
           <div class="langkah-box" style="border-left-color:#dc2626;">
             <h4>Manfaat & Langkah Penggunaan Tab 5 <span class="tag-akses tag-admin">KHUSUS ADMIN</span></h4>
-            <ol style="margin:4px 0 0 20px; padding:0;">
-              <li><b>Menambah Akun Guru / Admin:</b> Isi <b>Username Login</b>, <b>Nama Lengkap</b>, <b>Password</b> (minimal 5 karakter), pilih <b>Role / Hak Akses</b> (<code>GURU</code> atau <code>ADMIN</code>), isi <b>Gemini API Key</b> jika ada, lalu klik <b>➕ Tambah Akun</b>.</li>
-              <li><b>Mengedit Akun (✏️ Edit):</b> Klik tombol kuning <b>✏️ Edit</b> untuk mengubah username, nama, hak akses (<code>GURU</code> / <code>ADMIN</code>), status (<code>AKTIF</code> / <code>NONAKTIF</code>), mereset password guru yang lupa, atau memperbarui Gemini API Key.</li>
-            </ol>
+            <p>Menambah, mengedit role (<code>GURU</code> / <code>ADMIN</code>), mengatur API Key Gemini, atau menonaktifkan akun pengelola portal.</p>
           </div>
         </div>
-
       </div>
 
       <div style="background:#f1f5f9; padding:12px 22px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid #cbd5e1;">
@@ -1678,8 +1260,16 @@
     }
 
     // =====================================================================
-    // TAB 2: BANK & GENERATOR SOAL (PORTAL_LIHAT_SOAL, PORTAL_UPLOAD_SOAL, GEMINI)
+    // TAB 2: BANK & GENERATOR SOAL (CHECKBOX SELEKSI + KUNCI LEBAR PENUH)
     // =====================================================================
+    function escapeHtmlAttr(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
     async function muatDaftarSoalMapel() {
       const kodeMapel = document.getElementById("selMapelSoal").value;
       if (!kodeMapel) return;
@@ -1693,7 +1283,59 @@
         return;
       }
 
-      daftarSoalEditor = json.soal || [];
+      daftarSoalEditor = (json.soal || []).map(s => ({
+        ...s,
+        dipilih: true
+      }));
+      renderEditorSoal();
+    }
+
+    function perbaruiRingkasanSeleksiSoal() {
+      const total = daftarSoalEditor.length;
+      const terpilih = daftarSoalEditor.filter(s => s.dipilih !== false).length;
+
+      const elInfo = document.getElementById("info-jumlah-soal-terpilih");
+      if (elInfo) {
+        elInfo.innerHTML = `Dipilih untuk disimpan: <b>${terpilih}</b> dari <b>${total}</b> soal`;
+      }
+
+      const cbMaster = document.getElementById("cb-pilih-semua-soal");
+      if (cbMaster) {
+        cbMaster.checked = total > 0 && terpilih === total;
+        cbMaster.indeterminate = terpilih > 0 && terpilih < total;
+      }
+
+      const btnSimpan = document.getElementById("btn-simpan-soal-terpilih");
+      if (btnSimpan) {
+        btnSimpan.innerText = total > 0
+          ? `💾 Simpan Soal Terpilih (${terpilih}/${total})`
+          : `💾 Simpan Soal Terpilih ke Server`;
+      }
+    }
+
+    function togglePilihSemuaSoal(checked) {
+      daftarSoalEditor.forEach(s => { s.dipilih = checked; });
+      renderEditorSoal();
+    }
+
+    function togglePilihSatuSoal(idx, checked) {
+      if (!daftarSoalEditor[idx]) return;
+      daftarSoalEditor[idx].dipilih = checked;
+
+      const kartu = document.getElementById(`kartu-soal-${idx}`);
+      if (kartu) {
+        kartu.classList.toggle("soal-terpilih", checked);
+        kartu.classList.toggle("soal-tidak-dipilih", !checked);
+      }
+      perbaruiRingkasanSeleksiSoal();
+    }
+
+    function hapusSoalTidakDipilih() {
+      const jmlTidakDipilih = daftarSoalEditor.filter(s => s.dipilih === false).length;
+      if (jmlTidakDipilih === 0) {
+        return Swal.fire('Info', 'Semua soal saat ini dalam keadaan dicentang.', 'info');
+      }
+      daftarSoalEditor = daftarSoalEditor.filter(s => s.dipilih !== false);
       renderEditorSoal();
     }
 
@@ -1701,48 +1343,103 @@
       const wadah = document.getElementById("wadah-editor-soal");
       if (daftarSoalEditor.length === 0) {
         wadah.innerHTML = `<div style="text-align:center; padding:24px; color:#64748b;">Belum ada soal untuk mata pelajaran ini. Klik <b>➕ Tambah Butir Soal</b> atau gunakan <b>✨ Buat Soal Otomatis (Gemini AI)</b>.</div>`;
+        perbaruiRingkasanSeleksiSoal();
         return;
       }
 
-      wadah.innerHTML = daftarSoalEditor.map((s, idx) => `
-        <div class="kartu-soal-editor">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <span style="font-weight:800; color:#1e3a8a; font-size:14px;">SOAL NOMOR ${idx + 1}</span>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <select onchange="ubahFieldSoal(${idx}, 'tipe', this.value)" style="width:auto;">
-                <option value="PG" ${s.tipe === 'PG' ? 'selected' : ''}>Pilihan Ganda (PG)</option>
-                <option value="PGK" ${s.tipe === 'PGK' ? 'selected' : ''}>PG Kompleks (PGK)</option>
-                <option value="BS" ${s.tipe === 'BS' ? 'selected' : ''}>Benar / Salah (BS)</option>
-                <option value="URAIAN" ${s.tipe === 'URAIAN' ? 'selected' : ''}>Uraian / Esai</option>
-              </select>
-              <button type="button" class="btn btn-danger" style="padding:7px 10px; font-size:12px;" onclick="hapusItemSoal(${idx})">🗑️ Hapus</button>
-            </div>
-          </div>
-
-          <label class="lbl">Pertanyaan / Stimulus Soal:</label>
-          <textarea rows="3" onchange="ubahFieldSoal(${idx}, 'tanya', this.value)">${s.tanya || ''}</textarea>
-
-          <div class="form-grid" style="margin-top:10px;">
-            <div><label class="lbl">Opsi A / Pernyataan 1</label><input type="text" value="${String(s.a || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'a', this.value)"></div>
-            <div><label class="lbl">Opsi B / Pernyataan 2</label><input type="text" value="${String(s.b || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'b', this.value)"></div>
-            <div><label class="lbl">Opsi C / Pernyataan 3</label><input type="text" value="${String(s.c || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'c', this.value)"></div>
-            <div><label class="lbl">Opsi D / Pernyataan 4</label><input type="text" value="${String(s.d || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'd', this.value)"></div>
-            <div><label class="lbl">Opsi E / Pernyataan 5</label><input type="text" value="${String(s.e || '').replace(/"/g, '&quot;')}" onchange="ubahFieldSoal(${idx}, 'e', this.value)"></div>
-            <div>
-              <label class="lbl">Kunci Jawaban (PG: A | PGK: A,C | BS: B,S,B)</label>
-              <input type="text" value="${String(s.kunci || '').replace(/"/g, '&quot;')}" style="font-weight:800; background:#fefce8;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">
-            </div>
+      const toolbarHTML = `
+        <div class="toolbar-seleksi-soal">
+          <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-weight:800; color:#1e3a8a; font-size:13.5px; margin:0;">
+            <input type="checkbox" id="cb-pilih-semua-soal" style="width:18px; height:18px; accent-color:#2563eb; cursor:pointer;" onchange="togglePilihSemuaSoal(this.checked)">
+            <span>Pilih Semua Soal</span>
+          </label>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span id="info-jumlah-soal-terpilih" style="font-size:13px; color:#334155;"></span>
+            <button type="button" class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="hapusSoalTidakDipilih()">🧹 Singkirkan yang Tidak Dicentang</button>
           </div>
         </div>
-      `).join('');
+      `;
+
+      const daftarKartuHTML = daftarSoalEditor.map((s, idx) => {
+        const isDipilih = s.dipilih !== false;
+        const tipeUpper = String(s.tipe || 'PG').trim().toUpperCase();
+        const isUraian = tipeUpper === 'URAIAN';
+
+        const labelKunci = isUraian
+          ? 'Kunci Jawaban / Pedoman Penskoran Uraian:'
+          : 'Kunci Jawaban (PG: A | PGK: A,C | BS: B,S,B):';
+
+        const inputKunciHTML = isUraian
+          ? `<textarea rows="3" placeholder="Tuliskan kunci jawaban lengkap atau rubrik pedoman penilaian uraian di sini..." style="width:100%; font-weight:600; background:#fefce8; border-color:#f59e0b;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">${s.kunci || ''}</textarea>`
+          : `<input type="text" value="${escapeHtmlAttr(s.kunci)}" placeholder="Contoh: A (PG) atau A,C (PGK) atau B,S,B (BS)" style="width:100%; font-weight:800; background:#fefce8; border-color:#f59e0b;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">`;
+
+        return `
+          <div id="kartu-soal-${idx}" class="kartu-soal-editor ${isDipilih ? 'soal-terpilih' : 'soal-tidak-dipilih'}">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <label style="display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:800; color:#1e3a8a; font-size:14px; margin:0;">
+                <input type="checkbox" ${isDipilih ? 'checked' : ''} style="width:19px; height:19px; accent-color:#2563eb; cursor:pointer;" onchange="togglePilihSatuSoal(${idx}, this.checked)">
+                <span>SOAL NOMOR ${idx + 1}</span>
+                <span style="font-size:11.5px; font-weight:700; color:${isDipilih ? '#16a34a' : '#64748b'};">
+                  ${isDipilih ? '(✓ Ikut Disimpan)' : '(Tidak Disimpan)'}
+                </span>
+              </label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <select onchange="ubahFieldSoal(${idx}, 'tipe', this.value)" style="width:auto;">
+                  <option value="PG" ${tipeUpper === 'PG' ? 'selected' : ''}>Pilihan Ganda (PG)</option>
+                  <option value="PGK" ${tipeUpper === 'PGK' ? 'selected' : ''}>PG Kompleks (PGK)</option>
+                  <option value="BS" ${tipeUpper === 'BS' ? 'selected' : ''}>Benar / Salah (BS)</option>
+                  <option value="URAIAN" ${tipeUpper === 'URAIAN' ? 'selected' : ''}>Uraian / Esai</option>
+                </select>
+                <button type="button" class="btn btn-danger" style="padding:7px 10px; font-size:12px;" onclick="hapusItemSoal(${idx})">🗑️ Hapus</button>
+              </div>
+            </div>
+
+            <label class="lbl">Pertanyaan / Stimulus Soal:</label>
+            <textarea rows="3" onchange="ubahFieldSoal(${idx}, 'tanya', this.value)">${s.tanya || ''}</textarea>
+
+            ${!isUraian ? `
+              <div class="opsi-grid-5">
+                <div><label class="lbl">Opsi A / Pernyataan 1</label><input type="text" value="${escapeHtmlAttr(s.a)}" onchange="ubahFieldSoal(${idx}, 'a', this.value)"></div>
+                <div><label class="lbl">Opsi B / Pernyataan 2</label><input type="text" value="${escapeHtmlAttr(s.b)}" onchange="ubahFieldSoal(${idx}, 'b', this.value)"></div>
+                <div><label class="lbl">Opsi C / Pernyataan 3</label><input type="text" value="${escapeHtmlAttr(s.c)}" onchange="ubahFieldSoal(${idx}, 'c', this.value)"></div>
+                <div><label class="lbl">Opsi D / Pernyataan 4</label><input type="text" value="${escapeHtmlAttr(s.d)}" onchange="ubahFieldSoal(${idx}, 'd', this.value)"></div>
+                <div><label class="lbl">Opsi E / Pernyataan 5</label><input type="text" value="${escapeHtmlAttr(s.e)}" onchange="ubahFieldSoal(${idx}, 'e', this.value)"></div>
+              </div>
+            ` : ''}
+
+            <div style="margin-top:12px; width:100%;">
+              <label class="lbl">${labelKunci}</label>
+              ${inputKunciHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wadah.innerHTML = toolbarHTML + daftarKartuHTML;
+      perbaruiRingkasanSeleksiSoal();
     }
 
     function ubahFieldSoal(idx, field, val) {
-      if (daftarSoalEditor[idx]) daftarSoalEditor[idx][field] = val;
+      if (!daftarSoalEditor[idx]) return;
+      daftarSoalEditor[idx][field] = val;
+      if (field === 'tipe') {
+        renderEditorSoal();
+      }
     }
 
     function tambahItemSoalBaru() {
-      daftarSoalEditor.push({ no: daftarSoalEditor.length + 1, tipe: "PG", tanya: "", a: "", b: "", c: "", d: "", e: "", kunci: "A" });
+      daftarSoalEditor.push({
+        no: daftarSoalEditor.length + 1,
+        tipe: "PG",
+        tanya: "",
+        a: "",
+        b: "",
+        c: "",
+        d: "",
+        e: "",
+        kunci: "A",
+        dipilih: true
+      });
       renderEditorSoal();
     }
 
@@ -1755,17 +1452,36 @@
       const kodeMapel = document.getElementById("selMapelSoal").value;
       if (!kodeMapel) return;
 
-      Swal.fire({ title: 'Menyimpan soal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const soalTerpilih = daftarSoalEditor
+        .filter(s => s.dipilih !== false)
+        .map((s, idx) => ({
+          no: idx + 1,
+          tipe: s.tipe,
+          tanya: s.tanya,
+          a: s.a,
+          b: s.b,
+          c: s.c,
+          d: s.d,
+          e: s.e,
+          kunci: s.kunci
+        }));
+
+      if (soalTerpilih.length === 0) {
+        return Swal.fire('Tidak Ada Soal Dipilih', 'Centang minimal 1 kotak pilihan pada nomor soal sebelum menyimpan ke server.', 'warning');
+      }
+
+      Swal.fire({ title: `Menyimpan ${soalTerpilih.length} soal terpilih...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const json = await panggilGAS({
         aksi: "PORTAL_UPLOAD_SOAL",
         kodeMapel,
-        daftarSoal: daftarSoalEditor,
+        daftarSoal: soalTerpilih,
         timpaSoalLama: true
       });
       Swal.close();
 
       if (json.status === "success") {
         await muatUlangDashboard();
+        await muatDaftarSoalMapel();
         Swal.fire('Tersimpan!', json.pesan, 'success');
       } else {
         Swal.fire('Gagal', json.pesan, 'error');
@@ -1821,9 +1537,10 @@
       Swal.close();
 
       if (json.status === "success" && Array.isArray(json.soal)) {
-        daftarSoalEditor = daftarSoalEditor.concat(json.soal);
+        const soalBaruDenganCentang = json.soal.map(s => ({ ...s, dipilih: true }));
+        daftarSoalEditor = daftarSoalEditor.concat(soalBaruDenganCentang);
         renderEditorSoal();
-        Swal.fire('Berhasil!', `Gemini AI menghasilkan <b>${json.soal.length} soal</b>. Periksa hasilnya lalu klik <b>💾 Simpan Semua Soal ke Server</b>.`, 'success');
+        Swal.fire('Berhasil!', `Gemini AI menghasilkan <b>${json.soal.length} soal</b>. Pilih (centang) soal yang diinginkan lalu klik <b>💾 Simpan Soal Terpilih</b>.`, 'success');
       } else {
         Swal.fire('Gagal', json.pesan || 'Gagal membuat soal dengan Gemini AI.', 'error');
       }
@@ -2279,9 +1996,9 @@
         html: `
           <div style="text-align:left;">
             <label class="lbl">Username Login</label>
-            <input id="swalEditAkunUser" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${String(a.username || '').replace(/"/g, '&quot;')}">
+            <input id="swalEditAkunUser" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${escapeHtmlAttr(a.username)}">
             <label class="lbl">Nama Lengkap</label>
-            <input id="swalEditAkunNama" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${String(a.nama || '').replace(/"/g, '&quot;')}">
+            <input id="swalEditAkunNama" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" value="${escapeHtmlAttr(a.nama)}">
             <label class="lbl">Password Baru (Kosongkan jika tidak diubah)</label>
             <input id="swalEditAkunPass" type="text" class="swal2-input" style="margin:4px 0 10px 0; width:100%;" placeholder="Isi password baru jika ingin mengganti">
             <label class="lbl">Role / Hak Akses</label>
@@ -2295,7 +2012,7 @@
               <option value="NONAKTIF" ${statusSaatIni !== 'AKTIF' ? 'selected' : ''}>NONAKTIF</option>
             </select>
             <label class="lbl">Gemini API Key (Opsional)</label>
-            <input id="swalEditAkunApi" class="swal2-input" style="margin:4px 0 0 0; width:100%;" value="${String(apiKeySaatIni).replace(/"/g, '&quot;')}" placeholder="AIzaSy... (kosongkan jika tidak ada)">
+            <input id="swalEditAkunApi" class="swal2-input" style="margin:4px 0 0 0; width:100%;" value="${escapeHtmlAttr(apiKeySaatIni)}" placeholder="AIzaSy... (kosongkan jika tidak ada)">
           </div>`,
         focusConfirm: false,
         showCancelButton: true,
@@ -2332,7 +2049,6 @@
       Swal.close();
 
       if (json.status === "success") {
-        // Perbarui kredensial sesi aktif jika admin mengedit akunnya sendiri
         if (String(a.username).toLowerCase() === portalUserAktif.toLowerCase()) {
           portalUserAktif = formValues.username;
           if (formValues.password) portalPassAktif = formValues.password;
