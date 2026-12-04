@@ -394,6 +394,27 @@
         </div>
       </div>`;
 
+    // --- HELPER NORMALISASI JAWABAN BENAR / SALAH ---
+    function normalisasiTokenBS(val) {
+      const bersih = String(val || '').trim().toUpperCase();
+      if (bersih === 'B' || bersih === 'BENAR') return 'Benar';
+      if (bersih === 'S' || bersih === 'SALAH') return 'Salah';
+      return '';
+    }
+
+    function normalisasiSemuaDraftBS() {
+      daftarSoalUjian.forEach(s => {
+        const no = String(s.no);
+        const tipe = String(s.tipe || 'PG').trim().toUpperCase();
+        if (tipe === 'BS' && jawabanSiswa[no]) {
+          const bagian = String(jawabanSiswa[no]).split(',').map(item => normalisasiTokenBS(item));
+          if (bagian.some(x => x !== '')) {
+            jawabanSiswa[no] = bagian.join(', ');
+          }
+        }
+      });
+    }
+
     // --- KONTROL LAYAR PENUH (FULLSCREEN) ---
     function isLayarPenuh() {
       return Boolean(
@@ -433,8 +454,6 @@
       }
     }
 
-    // Pastikan jika sesi ujian aktif dan layar belum fullscreen (misal karena Enter / blokir awal),
-    // klik atau ketikan pertama langsung memicu fullscreen sebelum deteksi pelanggaran aktif
     document.addEventListener("pointerdown", () => {
       if (sedangUjian && !isLayarPenuh()) {
         aktifkanLayarPenuh();
@@ -824,7 +843,6 @@
           return;
         }
 
-        // Bersihkan input kredensial sebelum menutup dialog agar Chrome tidak menyimpan sandi
         elUser.value = "";
         elPass.value = "";
         elToken.value = "";
@@ -833,6 +851,7 @@
         pesertaAktif = json.peserta;
         daftarSoalUjian = json.soal || [];
         jawabanSiswa = (json.draftJawaban && !Array.isArray(json.draftJawaban)) ? json.draftJawaban : {};
+        normalisasiSemuaDraftBS();
         jumlahPelanggaran = Number(json.pelanggaran) || 0;
         waktuSelesaiTimestamp = Number(json.mapel.selesai);
         indeksSoalAktif = 0;
@@ -866,7 +885,6 @@
       tampilkanSoal(0);
       jalankanTimerUjian();
 
-      // Masa jeda 5 detik agar transisi fullscreen awal tidak terhitung pelanggaran
       setTimeout(() => {
         if (sedangUjian) {
           kunciAntiCurangAktif = true;
@@ -920,7 +938,8 @@
 
       nav.innerHTML = daftarSoalUjian.map((s, idx) => {
         const no = String(s.no);
-        const sudahDijawab = jawabanSiswa[no] !== undefined && String(jawabanSiswa[no]).trim() !== "";
+        const rawJwb = String(jawabanSiswa[no] || "").trim();
+        const sudahDijawab = rawJwb !== "" && rawJwb.replace(/,/g, "").trim() !== "";
         if (sudahDijawab) terjawabCount++;
 
         const clsAktif = idx === indeksSoalAktif ? "aktif" : "";
@@ -978,7 +997,7 @@
       }
       else if (tipe === 'BS') {
         const pernyataan = [s.a, s.b, s.c, s.d, s.e].filter(x => x !== undefined && String(x).trim() !== "");
-        const arrBS = jwbTersimpan ? jwbTersimpan.split(',') : [];
+        const arrBS = jwbTersimpan ? jwbTersimpan.split(',').map(x => normalisasiTokenBS(x)) : [];
 
         htmlOpsi = `
           <table style="width:100%; border-collapse:collapse; margin-top:10px; font-size:14px;">
@@ -994,10 +1013,10 @@
                 <tr>
                   <td style="padding:10px; border:1px solid #cbd5e1;">${formatMediaSoal(teksP)}</td>
                   <td style="padding:10px; border:1px solid #cbd5e1; text-align:center;">
-                    <input type="radio" name="bs_${no}_${i}" value="B" ${arrBS[i] === 'B' ? 'checked' : ''} onchange="simpanJawabanBS('${no}', ${pernyataan.length})">
+                    <input type="radio" name="bs_${no}_${i}" value="Benar" ${arrBS[i] === 'Benar' ? 'checked' : ''} onchange="simpanJawabanBS('${no}', ${pernyataan.length})">
                   </td>
                   <td style="padding:10px; border:1px solid #cbd5e1; text-align:center;">
-                    <input type="radio" name="bs_${no}_${i}" value="S" ${arrBS[i] === 'S' ? 'checked' : ''} onchange="simpanJawabanBS('${no}', ${pernyataan.length})">
+                    <input type="radio" name="bs_${no}_${i}" value="Salah" ${arrBS[i] === 'Salah' ? 'checked' : ''} onchange="simpanJawabanBS('${no}', ${pernyataan.length})">
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -1039,7 +1058,7 @@
         const r = document.querySelector(`input[name="bs_${no}_${i}"]:checked`);
         hasil.push(r ? r.value : '');
       }
-      jawabanSiswa[no] = hasil.join(',');
+      jawabanSiswa[no] = hasil.join(', ');
       renderNavigasiNomor();
     }
 
@@ -1049,7 +1068,11 @@
     }
 
     async function konfirmasiSelesaiUjian() {
-      const belumDijawab = daftarSoalUjian.filter(s => !jawabanSiswa[String(s.no)] || String(jawabanSiswa[String(s.no)]).trim() === "").length;
+      const belumDijawab = daftarSoalUjian.filter(s => {
+        const raw = String(jawabanSiswa[String(s.no)] || "").trim();
+        return raw === "" || raw.replace(/,/g, "").trim() === "";
+      }).length;
+
       const konfirm = await Swal.fire({
         title: 'Kumpulkan Jawaban Ujian?',
         html: belumDijawab > 0
@@ -1069,6 +1092,8 @@
       sedangUjian = false;
       kunciAntiCurangAktif = false;
       if (intervalTimer) clearInterval(intervalTimer);
+
+      normalisasiSemuaDraftBS();
 
       Swal.fire({
         title: otomatisWaktuHabis ? 'Waktu Habis! Mengirim Jawaban...' : 'Mengirim Jawaban Ujian...',
@@ -1149,6 +1174,8 @@
       kunciAntiCurangAktif = false;
       sedangUjian = false;
       if (intervalTimer) clearInterval(intervalTimer);
+
+      normalisasiSemuaDraftBS();
 
       try {
         const res = await fetch(GAS_URL, {
