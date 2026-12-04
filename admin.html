@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Manajemen Ujian - SMK Negeri 1 Purwoasri</title>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style id="style-orientasi-cetak"></style>
   <style>
     * { box-sizing: border-box; }
@@ -478,7 +479,7 @@
       </div>
 
       <!-- ========================================================= -->
-      <!-- TAB 1: JADWAL, TARGET KELAS & TOKEN UJIAN -->
+      <!-- TAB 1: JADWAL, TARGET KELAS, NAMA ASESMEN & TOKEN UJIAN   -->
       <!-- ========================================================= -->
       <div id="tab-mapel" class="tab-konten">
         <div id="panel-form-jadwal-admin" class="khusus-admin">
@@ -503,6 +504,17 @@
             <div>
               <label class="lbl">Nama Mata Pelajaran</label>
               <input type="text" id="inpNamaMapel" placeholder="Contoh: Matematika Kelas XI">
+            </div>
+            <div>
+              <label class="lbl">Nama Asesmen</label>
+              <input type="text" id="inpNamaAsesmen" list="listSaranAsesmen" placeholder="Contoh: Ulangan Harian / Ujian Akhir Semester">
+              <datalist id="listSaranAsesmen">
+                <option value="Ulangan Harian">
+                <option value="Penilaian Tengah Semester">
+                <option value="Ujian Akhir Semester">
+                <option value="Ujian Akhir Tahun">
+                <option value="Ujian Sekolah">
+              </datalist>
             </div>
             <div>
               <label class="lbl">Target Kelas (Pisahkan koma / SEMUA)</label>
@@ -543,6 +555,7 @@
               <tr>
                 <th>Kode</th>
                 <th>Nama Mata Pelajaran</th>
+                <th>Nama Asesmen</th>
                 <th>Target Kelas</th>
                 <th>Waktu Mulai</th>
                 <th>Waktu Selesai</th>
@@ -677,7 +690,7 @@
             <input type="text" id="filterKelasMonitor" placeholder="Semua / XI-TKJ-1" onkeyup="renderTabelMonitor()">
           </div>
           <button type="button" class="btn btn-primary" onclick="muatUlangDashboard()">↻ Refresh Status & Nilai</button>
-          <button type="button" class="btn btn-success" onclick="cetakRekapNilai()">🖨️ Cetak Rekap Nilai</button>
+          <button type="button" class="btn btn-success" onclick="downloadRekapNilaiExcel()">📥 Download Rekap Nilai (.xlsx)</button>
         </div>
 
         <div id="area-cetak-rekap" class="table-wrap">
@@ -795,7 +808,7 @@
           <div class="langkah-box">
             <h4>Manfaat & Langkah Penggunaan Tab 1 <span class="tag-akses tag-semua">GURU: LIHAT TOKEN</span> <span class="tag-akses tag-admin">ADMIN: ATUR JADWAL</span></h4>
             <ol style="margin:4px 0 0 20px; padding:0;">
-              <li><b>Membuat Jadwal Baru (Admin):</b> Isi <b>Kode Mapel</b>, <b>Nama Mata Pelajaran</b>, dan <b>Target Kelas</b> (pisahkan dengan koma atau ketik <code>SEMUA</code>).</li>
+              <li><b>Membuat Jadwal Baru (Admin):</b> Isi <b>Kode Mapel</b>, <b>Nama Mata Pelajaran</b>, <b>Nama Asesmen</b> (misal: Ulangan Harian, Ujian Akhir Semester, Ujian Akhir Tahun), dan <b>Target Kelas</b> (pisahkan dengan koma atau ketik <code>SEMUA</code>).</li>
               <li><b>Mengatur Waktu & Token:</b> Tentukan <b>Waktu Mulai</b> dan <b>Waktu Selesai</b> ujian, klik <b>🎲 Acak Token Baru</b>, pastikan status <b>AKTIF</b>, lalu klik <b>💾 Simpan Jadwal Baru</b>.</li>
             </ol>
           </div>
@@ -828,7 +841,7 @@
             <h4>Manfaat & Langkah Penggunaan Tab 4 <span class="tag-akses tag-semua">GURU: NILAI & DETAIL</span> <span class="tag-akses tag-admin">ADMIN: + RESET SESI</span></h4>
             <ul style="margin:4px 0 0 18px; padding:0;">
               <li><b>Membuka Kunci Siswa (🔓 Reset):</b> Membuka kunci peserta yang melanggar 2x kembali ke hitungan <code>0 / 2</code>.</li>
-              <li><b>Melihat Rincian Jawaban (📄 Detail) & Cetak Rekap Nilai (🖨️).</b></li>
+              <li><b>Melihat Rincian Jawaban (📄 Detail) & Download Rekap Nilai Excel (.xlsx) (📥).</b></li>
             </ul>
           </div>
         </div>
@@ -851,6 +864,7 @@
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwMuxMhxJ8DVJoHpAiZb0t8zaViGe6k7smeqgO99toHj7S6Me17LW2djpd5qI1rBnh-Sw/exec";
     const LOGO_SMK_URL = "https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db";
+    const STORAGE_KEY_ASESMEN = "cbt_smeksapur_nama_asesmen_v1";
 
     let portalUserAktif = "";
     let portalPassAktif = "";
@@ -858,6 +872,36 @@
     let daftarSoalEditor = [];
     let daftarPesertaGlobal = [];
     let barisJadwalDiedit = null;
+
+    // --- HELPER PENYIMPANAN & PENGAMBILAN NAMA ASESMEN PER JADWAL / KODE MAPEL ---
+    function getPetaNamaAsesmenLokal() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY_ASESMEN) || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function simpanNamaAsesmenLokal(kodeMapel, baris, namaAsesmen) {
+      const peta = getPetaNamaAsesmenLokal();
+      const val = String(namaAsesmen || "").trim();
+      if (kodeMapel) peta["KODE_" + String(kodeMapel).toUpperCase()] = val;
+      if (baris) peta["BARIS_" + String(baris)] = val;
+      if (val) peta["TERAKHIR"] = val;
+      try {
+        localStorage.setItem(STORAGE_KEY_ASESMEN, JSON.stringify(peta));
+      } catch (e) {}
+    }
+
+    function ambilNamaAsesmenJadwal(m) {
+      if (!m) return "";
+      const dariServer = m.namaAsesmen || m.asesmen || m.jenisUjian || "";
+      if (String(dariServer).trim()) return String(dariServer).trim();
+      const peta = getPetaNamaAsesmenLokal();
+      return peta["BARIS_" + String(m.baris)] ||
+             peta["KODE_" + String(m.kode || "").toUpperCase()] ||
+             "";
+    }
 
     // --- HELPER KOP SURAT DOKUMEN PRINT ---
     function buatHTMLKopSuratPrint() {
@@ -913,7 +957,6 @@
       doc.write(htmlDokumenLengkap);
       doc.close();
 
-      // Cadangan jika event onload tidak terpanggil setelah document.close()
       setTimeout(eksekusiPrint, 650);
     }
 
@@ -1092,8 +1135,15 @@
       });
 
       document.getElementById("selMapelSoal").innerHTML = opsiMapelUnik.join('') || `<option value="">-- Belum ada mapel --</option>`;
-      document.getElementById("selMapelMonitor").innerHTML =
-        `<option value="SEMUA">-- Semua Mata Pelajaran --</option>` + opsiMapelUnik.join('');
+
+      const selMonitor = document.getElementById("selMapelMonitor");
+      const nilaiMonitorSebelumnya = selMonitor.value;
+      selMonitor.innerHTML = `<option value="SEMUA">-- Semua Mata Pelajaran --</option>` + opsiMapelUnik.join('');
+      if (nilaiMonitorSebelumnya && (nilaiMonitorSebelumnya === "SEMUA" || kodeUnikMapel.includes(nilaiMonitorSebelumnya))) {
+        selMonitor.value = nilaiMonitorSebelumnya;
+      } else if (kodeUnikMapel.length === 1) {
+        selMonitor.value = kodeUnikMapel[0];
+      }
 
       renderTabelMapel();
       renderTabelMonitor();
@@ -1162,7 +1212,7 @@
     }
 
     // =====================================================================
-    // TAB 1: JADWAL & TOKEN (ADMIN_SIMPAN_MAPEL & ADMIN_HAPUS_MAPEL)
+    // TAB 1: JADWAL, NAMA ASESMEN & TOKEN (ADMIN_SIMPAN_MAPEL & HAPUS)
     // =====================================================================
     function isiFormJadwalDariMapel() {
       const barisDipilih = document.getElementById("selMapelJadwal").value;
@@ -1178,6 +1228,7 @@
       document.getElementById("selMapelJadwal").value = "";
       document.getElementById("inpKodeMapel").value = "";
       document.getElementById("inpNamaMapel").value = "";
+      document.getElementById("inpNamaAsesmen").value = "";
       document.getElementById("inpTargetKelas").value = "SEMUA";
       document.getElementById("inpWaktuMulai").value = "";
       document.getElementById("inpWaktuSelesai").value = "";
@@ -1197,6 +1248,7 @@
       document.getElementById("selMapelJadwal").value = String(m.baris);
       document.getElementById("inpKodeMapel").value = m.kode;
       document.getElementById("inpNamaMapel").value = m.nama;
+      document.getElementById("inpNamaAsesmen").value = ambilNamaAsesmenJadwal(m);
       document.getElementById("inpTargetKelas").value = m.targetKelas || "SEMUA";
       document.getElementById("inpWaktuMulai").value = String(m.mulai || "").replace(" ", "T").slice(0, 16);
       document.getElementById("inpWaktuSelesai").value = String(m.selesai || "").replace(" ", "T").slice(0, 16);
@@ -1247,7 +1299,7 @@
       const isAdmin = dataDashboard.user?.role === "ADMIN";
       const tbody = document.getElementById("tbody-daftar-mapel");
       if (!dataDashboard.mapel || dataDashboard.mapel.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#64748b; padding:18px;">Belum ada jadwal mata pelajaran.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:#64748b; padding:18px;">Belum ada jadwal mata pelajaran.</td></tr>`;
         return;
       }
 
@@ -1255,6 +1307,7 @@
         const isAktif = String(m.status).toUpperCase() === "AKTIF";
         const jmlSoal = dataDashboard.jumlahSoal[m.kode] || 0;
         const namaAman = String(m.nama || '').replace(/'/g, "\\'");
+        const namaAsesmen = ambilNamaAsesmenJadwal(m);
         const tombolAksi = isAdmin
           ? `<button type="button" class="btn btn-warning" style="padding:5px 9px; font-size:11px;" onclick="editJadwalMapelBaris(${m.baris})">✏️ Edit</button>
              <button type="button" class="btn btn-danger" style="padding:5px 9px; font-size:11px;" onclick="hapusJadwalMapelBaris(${m.baris}, '${namaAman}')">🗑️ Hapus</button>`
@@ -1264,6 +1317,7 @@
           <tr>
             <td><b>${m.kode}</b></td>
             <td>${m.nama}</td>
+            <td>${namaAsesmen ? `<span class="badge" style="background:#f3e8ff; color:#6b21a8;">${namaAsesmen}</span>` : '<span style="color:#94a3b8;">-</span>'}</td>
             <td><span class="badge bg-aktif">${m.targetKelas || 'SEMUA'}</span></td>
             <td>${m.mulai || '-'}</td>
             <td>${m.selesai || '-'}</td>
@@ -1278,6 +1332,7 @@
     async function simpanJadwalMapel() {
       const kode = document.getElementById("inpKodeMapel").value.trim().toUpperCase();
       const nama = document.getElementById("inpNamaMapel").value.trim();
+      const namaAsesmen = document.getElementById("inpNamaAsesmen").value.trim();
       const targetKelas = document.getElementById("inpTargetKelas").value.trim().toUpperCase() || "SEMUA";
       const mulaiRaw = document.getElementById("inpWaktuMulai").value;
       const selesaiRaw = document.getElementById("inpWaktuSelesai").value;
@@ -1290,16 +1345,18 @@
 
       const mulai = mulaiRaw.replace("T", " ") + ":00";
       const selesai = selesaiRaw.replace("T", " ") + ":00";
+      const barisTarget = barisJadwalDiedit;
 
       Swal.fire({ title: 'Menyimpan jadwal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       const json = await panggilGAS({
         aksi: "ADMIN_SIMPAN_MAPEL",
-        baris: barisJadwalDiedit,
-        kode, nama, targetKelas, mulai, selesai, token, status
+        baris: barisTarget,
+        kode, nama, namaAsesmen, targetKelas, mulai, selesai, token, status
       });
       Swal.close();
 
       if (json.status === "success") {
+        simpanNamaAsesmenLokal(kode, barisTarget || json.baris, namaAsesmen);
         resetFormJadwal();
         await muatUlangDashboard();
         Swal.fire('Berhasil', json.pesan, 'success');
@@ -2179,7 +2236,7 @@
     }
 
     // =====================================================================
-    // TAB 4: PEMANTAUAN, HASIL UJIAN & CETAK REKAP NILAI (PORTRAIT)
+    // TAB 4: PEMANTAUAN, HASIL UJIAN & DOWNLOAD REKAP NILAI EXCEL (.XLSX)
     // =====================================================================
     function getSesiMonitorTerfilter() {
       const kodeMapel = document.getElementById("selMapelMonitor").value;
@@ -2296,139 +2353,128 @@
       });
     }
 
-    function cetakRekapNilai() {
+    function downloadRekapNilaiExcel() {
       const daftarData = getSesiMonitorTerfilter();
       if (daftarData.length === 0) {
-        return Swal.fire('Data Kosong', 'Tidak ada data nilai peserta yang sesuai dengan filter untuk dicetak.', 'warning');
+        return Swal.fire('Data Kosong', 'Tidak ada data nilai peserta yang sesuai dengan filter untuk diunduh.', 'warning');
+      }
+
+      if (typeof XLSX === "undefined") {
+        return Swal.fire('Library Belum Siap', 'Library Excel (SheetJS) gagal dimuat. Periksa koneksi internet Anda lalu muat ulang halaman.', 'error');
       }
 
       const kodeMapel = document.getElementById("selMapelMonitor").value;
       const filterKls = (document.getElementById("filterKelasMonitor")?.value || "").trim().toUpperCase();
 
-      let namaMapelCetak = "Semua Mata Pelajaran";
+      // Tentukan objek jadwal/mapel yang sedang diunduh
+      let mapelObj = null;
       if (kodeMapel !== "SEMUA") {
-        const m = (dataDashboard.mapel || []).find(x => x.kode === kodeMapel);
-        namaMapelCetak = m ? `${m.nama} (${m.kode})` : kodeMapel;
+        mapelObj = (dataDashboard.mapel || []).find(x => x.kode === kodeMapel) || null;
+      } else {
+        const kodeUnikDiSesi = [...new Set(daftarData.map(s => String(s.kodeMapel || "").trim()).filter(Boolean))];
+        if (kodeUnikDiSesi.length === 1) {
+          mapelObj = (dataDashboard.mapel || []).find(x => x.kode === kodeUnikDiSesi[0]) || null;
+        } else if ((dataDashboard.mapel || []).length === 1) {
+          mapelObj = dataDashboard.mapel[0];
+        } else if (filterKls) {
+          mapelObj = (dataDashboard.mapel || []).find(x => {
+            const tk = String(x.targetKelas || "").toUpperCase();
+            return tk === "SEMUA" || tk.includes(filterKls);
+          }) || null;
+        }
       }
 
-      let kelasCetak = filterKls;
-      if (!kelasCetak) {
+      // Ambil Nama Mata Pelajaran sesuai input di Tab Jadwal & Token Ujian
+      let namaMapelExport = "";
+      if (mapelObj && mapelObj.nama) {
+        namaMapelExport = mapelObj.nama;
+      } else if (kodeMapel !== "SEMUA") {
+        namaMapelExport = kodeMapel;
+      } else {
+        const daftarNamaMapel = [...new Set(
+          daftarData.map(s => {
+            const mItem = (dataDashboard.mapel || []).find(x => x.kode === s.kodeMapel);
+            return mItem ? mItem.nama : s.kodeMapel;
+          }).filter(Boolean)
+        )];
+        namaMapelExport = daftarNamaMapel.join(", ") || "Semua Mata Pelajaran";
+      }
+
+      // Ambil Nama Asesmen dari jadwal terkait
+      const namaAsesmenRaw = ambilNamaAsesmenJadwal(mapelObj) ||
+                             document.getElementById("inpNamaAsesmen")?.value.trim() ||
+                             getPetaNamaAsesmenLokal()["TERAKHIR"] ||
+                             "UJIAN";
+      const judulRekapNilai = `REKAPITULASI NILAI ${String(namaAsesmenRaw).toUpperCase()}`;
+
+      let kelasExport = filterKls;
+      if (!kelasExport) {
         const kelasUnik = [...new Set(daftarData.map(s => String(s.kelas || "").trim()).filter(Boolean))];
-        kelasCetak = kelasUnik.length === 1 ? kelasUnik[0] : (kelasUnik.join(", ") || "Semua Kelas");
+        kelasExport = kelasUnik.length === 1 ? kelasUnik[0] : (kelasUnik.join(", ") || (mapelObj?.targetKelas || "Semua Kelas"));
       }
 
-      const barisNilaiHTML = daftarData.map((s, idx) => {
-        const nilaiTampil = (s.skor !== undefined && s.skor !== null && String(s.skor).trim() !== "")
+      // Susun baris worksheet Excel (.xlsx)
+      const rowsExcel = [
+        ["PEMERINTAH PROVINSI JAWA TIMUR"],
+        ["DINAS PENDIDIKAN"],
+        ["SMK NEGERI 1 PURWOASRI"],
+        [],
+        [judulRekapNilai],
+        [],
+        ["Mata Pelajaran", `: ${namaMapelExport}`],
+        ["Kelas", `: ${kelasExport}`],
+        [],
+        ["No", "UserID", "Nama Siswa", "Kelas", "Nilai"]
+      ];
+
+      daftarData.forEach((s, idx) => {
+        const rawSkor = (s.skor !== undefined && s.skor !== null && String(s.skor).trim() !== "" && String(s.skor).trim() !== "-")
           ? s.skor
-          : "0";
-        return `
-          <tr>
-            <td style="text-align:center;">${idx + 1}</td>
-            <td>${s.nama || '-'}</td>
-            <td style="text-align:center; font-weight:bold;">${nilaiTampil}</td>
-          </tr>
-        `;
-      }).join('');
+          : 0;
+        const nilaiAngka = !isNaN(Number(rawSkor)) ? Number(rawSkor) : rawSkor;
 
-      const htmlDokumenRekap = `
-        <!DOCTYPE html>
-        <html lang="id">
-        <head>
-          <meta charset="UTF-8">
-          <title>Rekap Nilai Ujian - ${namaMapelCetak}</title>
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 12mm 15mm;
-            }
-            * { box-sizing: border-box; }
-            body {
-              font-family: 'Times New Roman', Times, serif;
-              color: #000000;
-              background: #ffffff;
-              margin: 0;
-              padding: 0;
-              font-size: 11.5pt;
-              line-height: 1.35;
-              -webkit-print-color-adjust: exact;
-              print-color-adjust: exact;
-            }
-            .judul-rekap {
-              text-align: center;
-              font-weight: bold;
-              font-size: 13pt;
-              margin: 10px 0 12px 0;
-              text-transform: uppercase;
-            }
-            .tabel-identitas {
-              border: none;
-              width: 100%;
-              font-size: 11pt;
-              margin-bottom: 12px;
-              border-collapse: collapse;
-            }
-            .tabel-identitas td {
-              border: none;
-              padding: 2px 4px;
-              vertical-align: top;
-            }
-            .tabel-nilai {
-              width: 100%;
-              border-collapse: collapse;
-              font-size: 10.5pt;
-            }
-            .tabel-nilai th,
-            .tabel-nilai td {
-              border: 1px solid #000000;
-              padding: 6px 8px;
-              color: #000000;
-            }
-            .tabel-nilai th {
-              background-color: #e2e8f0;
-              font-weight: bold;
-              text-align: center;
-            }
-            .tabel-nilai tr {
-              break-inside: avoid;
-              page-break-inside: avoid;
-            }
-          </style>
-        </head>
-        <body>
-          ${buatHTMLKopSuratPrint()}
+        rowsExcel.push([
+          idx + 1,
+          String(s.userId || "-"),
+          String(s.nama || "-"),
+          String(s.kelas || kelasExport || "-"),
+          nilaiAngka
+        ]);
+      });
 
-          <div class="judul-rekap">REKAPITULASI NILAI UJIAN</div>
+      const ws = XLSX.utils.aoa_to_sheet(rowsExcel);
 
-          <table class="tabel-identitas">
-            <tr>
-              <td style="width:140px;">Mata Pelajaran</td>
-              <td style="width:14px;">:</td>
-              <td><b>${namaMapelCetak}</b></td>
-            </tr>
-            <tr>
-              <td>Kelas</td>
-              <td>:</td>
-              <td><b>${kelasCetak}</b></td>
-            </tr>
-          </table>
+      // Pengaturan Merge Cell untuk Kop & Judul
+      ws["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 4 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 4 } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 4 } },
+        { s: { r: 4, c: 0 }, e: { r: 4, c: 4 } },
+        { s: { r: 6, c: 1 }, e: { r: 6, c: 4 } },
+        { s: { r: 7, c: 1 }, e: { r: 7, c: 4 } }
+      ];
 
-          <table class="tabel-nilai">
-            <thead>
-              <tr>
-                <th style="width:55px;">No</th>
-                <th>Nama Siswa</th>
-                <th style="width:110px;">Nilai</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${barisNilaiHTML}
-            </tbody>
-          </table>
-        </body>
-        </html>
-      `;
+      // Pengaturan Lebar Kolom Otomatis agar rapi saat dibuka di Excel
+      const panjangNamaMaks = daftarData.reduce((maks, s) => Math.max(maks, String(s.nama || "").length), 18);
+      ws["!cols"] = [
+        { wch: 6 },
+        { wch: 16 },
+        { wch: Math.min(panjangNamaMaks + 5, 45) },
+        { wch: 15 },
+        { wch: 12 }
+      ];
 
-      cetakDokumenViaIframe(htmlDokumenRekap, "iframe-cetak-rekap-nilai");
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap Nilai");
+
+      const bersihNamaFile = (teks) => String(teks || "")
+        .replace(/[\\/:*?"<>|]/g, "")
+        .replace(/\s+/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_|_$/g, "");
+
+      const namaFile = `Rekap_Nilai_${bersihNamaFile(namaAsesmenRaw)}_${bersihNamaFile(namaMapelExport)}_${bersihNamaFile(kelasExport)}.xlsx`;
+      XLSX.writeFile(wb, namaFile);
     }
 
     // =====================================================================
