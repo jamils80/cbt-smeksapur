@@ -399,13 +399,6 @@
       body { background: #ffffff !important; padding: 0; margin: 0; }
       .bg-animated, .bg-overlay, #canvas-partikel, .modal-bantuan-backdrop { display: none !important; }
 
-      body.mode-print-rekap * { visibility: hidden; }
-      body.mode-print-rekap #area-cetak-rekap,
-      body.mode-print-rekap #area-cetak-rekap * { visibility: visible; }
-      body.mode-print-rekap #area-cetak-rekap {
-        position: absolute; left: 0; top: 0; width: 100%;
-      }
-
       body.mode-print-kartu-peserta * { visibility: hidden; }
       body.mode-print-kartu-peserta #area-cetak-kartu-peserta,
       body.mode-print-kartu-peserta #area-cetak-kartu-peserta * { visibility: visible; }
@@ -416,57 +409,6 @@
       }
       body.mode-print-kartu-peserta .kotak-kredensial {
         background: #f1f5f9 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-    }
-
-    /* --- GAYA CETAK PDF KISI-KISI PENULISAN SOAL --- */
-    .dokumen-kisi-kisi {
-      font-family: 'Times New Roman', Times, serif;
-      color: #000000;
-      background: #ffffff;
-      padding: 6px 10px;
-      font-size: 11pt;
-      line-height: 1.35;
-    }
-    .tabel-kisi-resmi {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 10px;
-      font-size: 9.5pt;
-    }
-    .tabel-kisi-resmi th, .tabel-kisi-resmi td {
-      border: 1px solid #000000 !important;
-      padding: 5px 6px;
-      vertical-align: top;
-      text-align: left;
-      background: #ffffff !important;
-      color: #000000 !important;
-    }
-    .tabel-kisi-resmi th {
-      text-align: center;
-      font-weight: bold;
-      background: #f1f5f9 !important;
-    }
-    .tabel-kisi-resmi tr {
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    @media print {
-      body.mode-print-kisi-kisi * { visibility: hidden; }
-      body.mode-print-kisi-kisi #area-cetak-kisi-kisi,
-      body.mode-print-kisi-kisi #area-cetak-kisi-kisi * { visibility: visible; }
-      body.mode-print-kisi-kisi #area-cetak-kisi-kisi {
-        display: block !important;
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        background: #ffffff !important;
-      }
-      body.mode-print-kisi-kisi .tabel-kisi-resmi th {
-        background: #e2e8f0 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -639,9 +581,6 @@
         <div id="wadah-editor-soal">
           <div style="text-align:center; padding:24px; color:#64748b;">Pilih mata pelajaran untuk memuat bank soal.</div>
         </div>
-
-        <!-- WADAH TERSEMBUNYI KHUSUS PRINT PDF KISI-KISI PENULISAN SOAL -->
-        <div id="area-cetak-kisi-kisi" style="display:none;"></div>
       </div>
 
       <!-- ========================================================= -->
@@ -911,6 +850,7 @@
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbwMuxMhxJ8DVJoHpAiZb0t8zaViGe6k7smeqgO99toHj7S6Me17LW2djpd5qI1rBnh-Sw/exec";
+    const LOGO_SMK_URL = "https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db";
 
     let portalUserAktif = "";
     let portalPassAktif = "";
@@ -919,7 +859,65 @@
     let daftarPesertaGlobal = [];
     let barisJadwalDiedit = null;
 
-    // --- HELPER ORIENTASI CETAK ---
+    // --- HELPER KOP SURAT DOKUMEN PRINT ---
+    function buatHTMLKopSuratPrint() {
+      return `
+        <table style="width:100%; border-collapse:collapse; border-bottom:3px double #000000; margin-bottom:14px;">
+          <tr>
+            <td style="width:76px; border:none; padding:0 10px 8px 0; text-align:center; vertical-align:middle;">
+              <img src="${LOGO_SMK_URL}" alt="Logo SMKN 1 Purwoasri" style="width:66px; height:auto; display:block; margin:0 auto;">
+            </td>
+            <td style="border:none; padding:0 0 8px 0; text-align:center; vertical-align:middle; line-height:1.25;">
+              <div style="font-size:12pt; font-weight:bold; color:#000000; letter-spacing:0.3px;">PEMERINTAH PROVINSI JAWA TIMUR</div>
+              <div style="font-size:13pt; font-weight:bold; color:#000000;">DINAS PENDIDIKAN</div>
+              <div style="font-size:16pt; font-weight:bold; color:#000000; margin-top:2px;">SMK NEGERI 1 PURWOASRI</div>
+            </td>
+            <td style="width:76px; border:none; padding:0;"></td>
+          </tr>
+        </table>
+      `;
+    }
+
+    // --- HELPER CETAK DOKUMEN VIA HIDDEN IFRAME (ANTI BLANK PUTIH) ---
+    function cetakDokumenViaIframe(htmlDokumenLengkap, idIframe) {
+      let iframeCetak = document.getElementById(idIframe);
+      if (iframeCetak) iframeCetak.remove();
+
+      iframeCetak = document.createElement("iframe");
+      iframeCetak.id = idIframe;
+      iframeCetak.style.position = "fixed";
+      iframeCetak.style.right = "0";
+      iframeCetak.style.bottom = "0";
+      iframeCetak.style.width = "0";
+      iframeCetak.style.height = "0";
+      iframeCetak.style.border = "0";
+      iframeCetak.style.visibility = "hidden";
+      document.body.appendChild(iframeCetak);
+
+      const win = iframeCetak.contentWindow;
+      const doc = win.document;
+
+      let sudahCetak = false;
+      const eksekusiPrint = () => {
+        if (sudahCetak) return;
+        sudahCetak = true;
+        setTimeout(() => {
+          win.focus();
+          win.print();
+        }, 350);
+      };
+
+      iframeCetak.onload = eksekusiPrint;
+
+      doc.open();
+      doc.write(htmlDokumenLengkap);
+      doc.close();
+
+      // Cadangan jika event onload tidak terpanggil setelah document.close()
+      setTimeout(eksekusiPrint, 650);
+    }
+
+    // --- HELPER ORIENTASI CETAK (UNTUK KARTU PESERTA) ---
     function aturOrientasiCetak(orientasi) {
       const styleEl = document.getElementById("style-orientasi-cetak");
       if (!styleEl) return;
@@ -1418,11 +1416,11 @@
 
         const labelKunci = isUraian
           ? 'Kunci Jawaban / Pedoman Penskoran Uraian:'
-          : 'Kunci Jawaban (PG: A | PGK: A,C | BS: B,S,B):';
+          : 'Kunci Jawaban (PG: A | PGK: A,C | BS: Benar, Salah, Benar):';
 
         const inputKunciHTML = isUraian
           ? `<textarea rows="3" placeholder="Tuliskan kunci jawaban lengkap atau rubrik pedoman penilaian uraian di sini..." style="width:100%; font-weight:600; background:#fefce8; border-color:#f59e0b;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">${s.kunci || ''}</textarea>`
-          : `<input type="text" value="${escapeHtmlAttr(s.kunci)}" placeholder="Contoh: A (PG) atau A,C (PGK) atau B,S,B (BS)" style="width:100%; font-weight:800; background:#fefce8; border-color:#f59e0b;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">`;
+          : `<input type="text" value="${escapeHtmlAttr(s.kunci)}" placeholder="Contoh: A (PG) atau A,C (PGK) atau Benar, Salah, Benar (BS)" style="width:100%; font-weight:800; background:#fefce8; border-color:#f59e0b;" onchange="ubahFieldSoal(${idx}, 'kunci', this.value)">`;
 
         return `
           <div id="kartu-soal-${idx}" class="kartu-soal-editor ${isDipilih ? 'soal-terpilih' : 'soal-tidak-dipilih'}">
@@ -1598,7 +1596,7 @@
     }
 
     // =====================================================================
-    // GENERATOR & CETAK PDF KISI-KISI PENULISAN SOAL (DARI SOAL TERPILIH)
+    // GENERATOR & CETAK PDF KISI-KISI PENULISAN SOAL (VIA IFRAME + KOP)
     // =====================================================================
     async function bukaDialogGenerateKisiKisiPDF() {
       const kodeMapel = document.getElementById("selMapelSoal").value;
@@ -1760,35 +1758,113 @@
         `;
       }).join('');
 
-      const areaCetak = document.getElementById("area-cetak-kisi-kisi");
-      areaCetak.innerHTML = `
-        <div class="dokumen-kisi-kisi">
-          <div style="text-align:center; font-weight:bold; font-size:13pt; margin-bottom:12px;">
+      const htmlDokumenKisiKisi = `
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8">
+          <title>Kisi-Kisi Penulisan Soal - ${m.nama}</title>
+          <style>
+            @page {
+              size: A4 landscape;
+              margin: 10mm 12mm;
+            }
+            * { box-sizing: border-box; }
+            body {
+              font-family: 'Times New Roman', Times, serif;
+              color: #000000;
+              background: #ffffff;
+              margin: 0;
+              padding: 0;
+              font-size: 11pt;
+              line-height: 1.35;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .judul-dokumen {
+              text-align: center;
+              font-weight: bold;
+              font-size: 13pt;
+              margin: 8px 0 12px 0;
+            }
+            .tabel-identitas {
+              border: none;
+              width: 100%;
+              font-size: 10.5pt;
+              margin-bottom: 8px;
+              border-collapse: collapse;
+            }
+            .tabel-identitas td {
+              border: none;
+              padding: 2px 4px;
+              vertical-align: top;
+            }
+            .tabel-kisi-resmi {
+              width: 100%;
+              border-collapse: collapse;
+              margin-top: 8px;
+              font-size: 9.5pt;
+            }
+            .tabel-kisi-resmi th,
+            .tabel-kisi-resmi td {
+              border: 1px solid #000000;
+              padding: 5px 6px;
+              vertical-align: top;
+              text-align: left;
+              color: #000000;
+            }
+            .tabel-kisi-resmi th {
+              text-align: center;
+              font-weight: bold;
+              background-color: #e2e8f0;
+            }
+            .tabel-kisi-resmi tr {
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+            .tabel-ttd {
+              border: none;
+              width: 100%;
+              margin-top: 24px;
+              font-size: 10.5pt;
+              border-collapse: collapse;
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+            .tabel-ttd td {
+              border: none;
+              vertical-align: top;
+            }
+          </style>
+        </head>
+        <body>
+          ${buatHTMLKopSuratPrint()}
+
+          <div class="judul-dokumen">
             KISI - KISI PENULISAN SOAL<br>
-            TAHUN PELAJARAN ${metaKisi.tahunPelajaran}<br>
-            SMKN 1 PURWOASRI
+            TAHUN PELAJARAN ${metaKisi.tahunPelajaran}
           </div>
 
-          <table style="border:none; width:100%; font-size:10.5pt; margin-bottom:8px;">
+          <table class="tabel-identitas">
             <tr>
-              <td style="border:none; padding:2px 4px; width:195px; background:transparent !important;">Mata Pelajaran</td>
-              <td style="border:none; padding:2px 4px; width:12px; background:transparent !important;">:</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;"><b>${m.nama}</b></td>
+              <td style="width:195px;">Mata Pelajaran</td>
+              <td style="width:12px;">:</td>
+              <td><b>${m.nama}</b></td>
             </tr>
             <tr>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">Kelas / Program</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">:</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">${metaKisi.kelasProgram}</td>
+              <td>Kelas / Program</td>
+              <td>:</td>
+              <td>${metaKisi.kelasProgram}</td>
             </tr>
             <tr>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">Waktu</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">:</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">${metaKisi.waktu}</td>
+              <td>Waktu</td>
+              <td>:</td>
+              <td>${metaKisi.waktu}</td>
             </tr>
             <tr>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">Bentuk Soal &amp; Jml. Soal</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">:</td>
-              <td style="border:none; padding:2px 4px; background:transparent !important;">${teksJumlahSoal}</td>
+              <td>Bentuk Soal &amp; Jml. Soal</td>
+              <td>:</td>
+              <td>${teksJumlahSoal}</td>
             </tr>
           </table>
 
@@ -1820,15 +1896,15 @@
             </tbody>
           </table>
 
-          <table style="border:none; width:100%; margin-top:24px; font-size:10.5pt; break-inside:avoid;">
+          <table class="tabel-ttd">
             <tr>
-              <td style="border:none; width:55%; vertical-align:top; background:transparent !important;">
+              <td style="width:55%;">
                 Mengetahui,<br>
-                Kepala SMKN 1 Purwoasri<br><br><br><br>
+                Kepala SMK Negeri 1 Purwoasri<br><br><br><br>
                 <b><u>${metaKisi.namaKepsek || '............................................'}</u></b><br>
                 NIP. ${metaKisi.nipKepsek || ''}
               </td>
-              <td style="border:none; width:45%; vertical-align:top; background:transparent !important;">
+              <td style="width:45%;">
                 ${metaKisi.tanggalTtd}<br>
                 Guru Mata Pelajaran<br><br><br><br>
                 <b><u>${metaKisi.namaGuru || '............................................'}</u></b><br>
@@ -1836,15 +1912,11 @@
               </td>
             </tr>
           </table>
-        </div>
+        </body>
+        </html>
       `;
 
-      aturOrientasiCetak("landscape");
-      document.body.classList.remove('mode-print-rekap', 'mode-print-kartu-peserta');
-      document.body.classList.add('mode-print-kisi-kisi');
-      window.print();
-      document.body.classList.remove('mode-print-kisi-kisi');
-      aturOrientasiCetak("");
+      cetakDokumenViaIframe(htmlDokumenKisiKisi, "iframe-cetak-kisi-kisi");
     }
 
     // =====================================================================
@@ -1944,7 +2016,7 @@
       const kartuHTML = terurut.map(p => `
         <div class="item-kartu-peserta">
           <div class="kop-kartu-kecil">
-            <img src="https://lh3.googleusercontent.com/d/1KZZymSyz_c9hLLoV2Rcx5_VrabMre6Db" alt="Logo">
+            <img src="${LOGO_SMK_URL}" alt="Logo">
             <div>
               <div style="font-size:9px; font-weight:700; color:#475569;">PEMERINTAH PROVINSI JAWA TIMUR — DINAS PENDIDIKAN</div>
               <div style="font-size:11.5px; font-weight:800; color:#1e3a8a;">KARTU PESERTA UJIAN CBT — SMKN 1 PURWOASRI</div>
@@ -1982,7 +2054,6 @@
       areaCetak.innerHTML = `<div class="grid-kartu-peserta-a4">${kartuHTML}</div>`;
 
       aturOrientasiCetak("portrait");
-      document.body.classList.remove('mode-print-rekap', 'mode-print-kisi-kisi');
       document.body.classList.add('mode-print-kartu-peserta');
       window.print();
       document.body.classList.remove('mode-print-kartu-peserta');
@@ -2108,18 +2179,22 @@
     }
 
     // =====================================================================
-    // TAB 4: PEMANTAUAN, HASIL UJIAN & RESET SESI
+    // TAB 4: PEMANTAUAN, HASIL UJIAN & CETAK REKAP NILAI (PORTRAIT)
     // =====================================================================
-    function renderTabelMonitor() {
+    function getSesiMonitorTerfilter() {
       const kodeMapel = document.getElementById("selMapelMonitor").value;
       const filterKls = (document.getElementById("filterKelasMonitor")?.value || "").trim().toUpperCase();
-      const isAdmin = dataDashboard.user?.role === "ADMIN";
 
-      const filtered = (dataDashboard.sesi || []).filter(s => {
+      return (dataDashboard.sesi || []).filter(s => {
         if (kodeMapel !== "SEMUA" && s.kodeMapel !== kodeMapel) return false;
         if (filterKls && !String(s.kelas || "").toUpperCase().includes(filterKls)) return false;
         return true;
       });
+    }
+
+    function renderTabelMonitor() {
+      const isAdmin = dataDashboard.user?.role === "ADMIN";
+      const filtered = getSesiMonitorTerfilter();
 
       const tbody = document.getElementById("tbody-monitor-peserta");
       if (filtered.length === 0) {
@@ -2222,12 +2297,138 @@
     }
 
     function cetakRekapNilai() {
-      aturOrientasiCetak("landscape");
-      document.body.classList.remove('mode-print-kartu-peserta', 'mode-print-kisi-kisi');
-      document.body.classList.add('mode-print-rekap');
-      window.print();
-      document.body.classList.remove('mode-print-rekap');
-      aturOrientasiCetak("");
+      const daftarData = getSesiMonitorTerfilter();
+      if (daftarData.length === 0) {
+        return Swal.fire('Data Kosong', 'Tidak ada data nilai peserta yang sesuai dengan filter untuk dicetak.', 'warning');
+      }
+
+      const kodeMapel = document.getElementById("selMapelMonitor").value;
+      const filterKls = (document.getElementById("filterKelasMonitor")?.value || "").trim().toUpperCase();
+
+      let namaMapelCetak = "Semua Mata Pelajaran";
+      if (kodeMapel !== "SEMUA") {
+        const m = (dataDashboard.mapel || []).find(x => x.kode === kodeMapel);
+        namaMapelCetak = m ? `${m.nama} (${m.kode})` : kodeMapel;
+      }
+
+      let kelasCetak = filterKls;
+      if (!kelasCetak) {
+        const kelasUnik = [...new Set(daftarData.map(s => String(s.kelas || "").trim()).filter(Boolean))];
+        kelasCetak = kelasUnik.length === 1 ? kelasUnik[0] : (kelasUnik.join(", ") || "Semua Kelas");
+      }
+
+      const barisNilaiHTML = daftarData.map((s, idx) => {
+        const nilaiTampil = (s.skor !== undefined && s.skor !== null && String(s.skor).trim() !== "")
+          ? s.skor
+          : "0";
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td>${s.nama || '-'}</td>
+            <td style="text-align:center; font-weight:bold;">${nilaiTampil}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const htmlDokumenRekap = `
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8">
+          <title>Rekap Nilai Ujian - ${namaMapelCetak}</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 12mm 15mm;
+            }
+            * { box-sizing: border-box; }
+            body {
+              font-family: 'Times New Roman', Times, serif;
+              color: #000000;
+              background: #ffffff;
+              margin: 0;
+              padding: 0;
+              font-size: 11.5pt;
+              line-height: 1.35;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            .judul-rekap {
+              text-align: center;
+              font-weight: bold;
+              font-size: 13pt;
+              margin: 10px 0 12px 0;
+              text-transform: uppercase;
+            }
+            .tabel-identitas {
+              border: none;
+              width: 100%;
+              font-size: 11pt;
+              margin-bottom: 12px;
+              border-collapse: collapse;
+            }
+            .tabel-identitas td {
+              border: none;
+              padding: 2px 4px;
+              vertical-align: top;
+            }
+            .tabel-nilai {
+              width: 100%;
+              border-collapse: collapse;
+              font-size: 10.5pt;
+            }
+            .tabel-nilai th,
+            .tabel-nilai td {
+              border: 1px solid #000000;
+              padding: 6px 8px;
+              color: #000000;
+            }
+            .tabel-nilai th {
+              background-color: #e2e8f0;
+              font-weight: bold;
+              text-align: center;
+            }
+            .tabel-nilai tr {
+              break-inside: avoid;
+              page-break-inside: avoid;
+            }
+          </style>
+        </head>
+        <body>
+          ${buatHTMLKopSuratPrint()}
+
+          <div class="judul-rekap">REKAPITULASI NILAI UJIAN</div>
+
+          <table class="tabel-identitas">
+            <tr>
+              <td style="width:140px;">Mata Pelajaran</td>
+              <td style="width:14px;">:</td>
+              <td><b>${namaMapelCetak}</b></td>
+            </tr>
+            <tr>
+              <td>Kelas</td>
+              <td>:</td>
+              <td><b>${kelasCetak}</b></td>
+            </tr>
+          </table>
+
+          <table class="tabel-nilai">
+            <thead>
+              <tr>
+                <th style="width:55px;">No</th>
+                <th>Nama Siswa</th>
+                <th style="width:110px;">Nilai</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${barisNilaiHTML}
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      cetakDokumenViaIframe(htmlDokumenRekap, "iframe-cetak-rekap-nilai");
     }
 
     // =====================================================================
