@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Manajemen Ujian - SMK Negeri 1 Purwoasri</title>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style id="style-orientasi-cetak"></style>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -323,24 +324,6 @@
       line-height: 1.6;
       color: #1e293b;
     }
-    .preview-gambar-box {
-      background: #f8fafc;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-    .preview-gambar-caption {
-      font-size: 11.5px;
-      font-weight: 800;
-      color: #1e3a8a;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
     .langkah-box {
       background: #ffffff;
       border: 1.5px solid #e2e8f0;
@@ -433,6 +416,57 @@
       }
       body.mode-print-kartu-peserta .kotak-kredensial {
         background: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    /* --- GAYA CETAK PDF KISI-KISI PENULISAN SOAL --- */
+    .dokumen-kisi-kisi {
+      font-family: 'Times New Roman', Times, serif;
+      color: #000000;
+      background: #ffffff;
+      padding: 6px 10px;
+      font-size: 11pt;
+      line-height: 1.35;
+    }
+    .tabel-kisi-resmi {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 9.5pt;
+    }
+    .tabel-kisi-resmi th, .tabel-kisi-resmi td {
+      border: 1px solid #000000 !important;
+      padding: 5px 6px;
+      vertical-align: top;
+      text-align: left;
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    .tabel-kisi-resmi th {
+      text-align: center;
+      font-weight: bold;
+      background: #f1f5f9 !important;
+    }
+    .tabel-kisi-resmi tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    @media print {
+      body.mode-print-kisi-kisi * { visibility: hidden; }
+      body.mode-print-kisi-kisi #area-cetak-kisi-kisi,
+      body.mode-print-kisi-kisi #area-cetak-kisi-kisi * { visibility: visible; }
+      body.mode-print-kisi-kisi #area-cetak-kisi-kisi {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+      }
+      body.mode-print-kisi-kisi .tabel-kisi-resmi th {
+        background: #e2e8f0 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
@@ -582,7 +616,7 @@
       </div>
 
       <!-- ========================================================= -->
-      <!-- TAB 2: BANK & GENERATOR SOAL (MANUAL + GEMINI AI) -->
+      <!-- TAB 2: BANK & GENERATOR SOAL (MANUAL + GEMINI AI + KISI-KISI PDF) -->
       <!-- ========================================================= -->
       <div id="tab-soal" class="tab-konten" style="display:none;">
         <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
@@ -592,18 +626,22 @@
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-purple" onclick="bukaDialogGenerateGemini()">✨ Buat Soal Otomatis (Gemini AI)</button>
+            <button type="button" class="btn btn-info" onclick="bukaDialogGenerateKisiKisiPDF()">📋 Buat Kisi-Kisi (PDF)</button>
             <button type="button" class="btn btn-success" onclick="tambahItemSoalBaru()">➕ Tambah Butir Soal</button>
             <button type="button" id="btn-simpan-soal-terpilih" class="btn btn-primary" onclick="simpanSemuaSoalMapel()">💾 Simpan Soal Terpilih ke Server</button>
           </div>
         </div>
 
         <div class="box-info" style="font-size:12.5px;">
-          💡 <b>Tips Media & Seleksi Soal:</b> Gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code> di dalam pertanyaan atau pilihan jawaban. Centang checkbox pada nomor soal yang ingin disimpan ke server.
+          💡 <b>Tips Media, Seleksi Soal & Kisi-Kisi PDF:</b> Gunakan tag <code>[IMG:link_google_drive]</code>, <code>[AUDIO:link_google_drive]</code>, atau <code>[VIDEO:link_google_drive]</code> di dalam pertanyaan atau pilihan jawaban. Centang checkbox pada nomor soal yang dipilih, lalu klik <b>📋 Buat Kisi-Kisi (PDF)</b> untuk mencetak dokumen kisi-kisi resmi atau <b>💾 Simpan Soal Terpilih</b>.
         </div>
 
         <div id="wadah-editor-soal">
           <div style="text-align:center; padding:24px; color:#64748b;">Pilih mata pelajaran untuk memuat bank soal.</div>
         </div>
+
+        <!-- WADAH TERSEMBUNYI KHUSUS PRINT PDF KISI-KISI PENULISAN SOAL -->
+        <div id="area-cetak-kisi-kisi" style="display:none;"></div>
       </div>
 
       <!-- ========================================================= -->
@@ -796,7 +834,7 @@
       <div class="modal-bantuan-nav">
         <button type="button" class="btn-sub-bantuan active" onclick="bukaSubBantuan('bantuan-header', this)">🔝 Header, API & Password</button>
         <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-jadwal', this)">📅 1. Jadwal & Token</button>
-        <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-soal', this)">📝 2. Bank & Soal AI</button>
+        <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-soal', this)">📝 2. Bank, Soal AI & Kisi-Kisi</button>
         <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-peserta', this)">👥 3. Kelola Peserta</button>
         <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-monitor', this)">📡 4. Pemantauan & Nilai</button>
         <button type="button" class="btn-sub-bantuan" onclick="bukaSubBantuan('bantuan-akun', this)">🛡️ 5. Kelola Akun</button>
@@ -807,7 +845,7 @@
           <div class="langkah-box">
             <h4>Manfaat Tombol Bilah Atas <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
             <ul style="margin:4px 0 0 18px; padding:0;">
-              <li><b>🤖 API Key Gemini:</b> Menyimpan kunci API Google Gemini pribadi Anda untuk mengaktifkan pembuat soal AI otomatis.</li>
+              <li><b>🤖 API Key Gemini:</b> Menyimpan kunci API Google Gemini pribadi Anda untuk mengaktifkan pembuat soal AI otomatis dan penyusunan Kisi-Kisi PDF.</li>
               <li><b>🔑 Ganti Password:</b> Mengubah kata sandi login Anda sendiri (minimal 5 karakter).</li>
               <li><b>🚪 Keluar:</b> Menutup sesi dashboard dengan aman setelah selesai bekerja.</li>
             </ul>
@@ -826,11 +864,11 @@
 
         <div id="bantuan-soal" class="sub-bantuan-konten" style="display:none;">
           <div class="langkah-box" style="border-left-color:#7c3aed;">
-            <h4>Cara Menyusun Soal (Manual maupun Gemini AI) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
+            <h4>Cara Menyusun Soal & Kisi-Kisi (PDF) <span class="tag-akses tag-semua">GURU & ADMIN</span></h4>
             <ol style="margin:4px 0 0 20px; padding:0;">
               <li><b>Pilih Mata Pelajaran:</b> Tentukan mata pelajaran di kotak kiri atas untuk memuat bank soal yang sudah tersimpan di server.</li>
-              <li><b>Seleksi Butir Soal:</b> Gunakan kotak centang (checkbox) di sebelah kiri nomor soal untuk memilih soal mana saja yang akan disimpan ke server.</li>
-              <li><b>Kunci Jawaban Luas:</b> Kotak kunci jawaban membentang penuh selebar kotak pertanyaan; untuk soal <b>Uraian / Esai</b> otomatis berbentuk area teks multi-baris untuk rubrik penilaian.</li>
+              <li><b>Seleksi Butir Soal:</b> Gunakan kotak centang (checkbox) di sebelah kiri nomor soal untuk memilih soal mana saja yang akan diujikan dan disimpan ke server.</li>
+              <li><b>Buat & Cetak Kisi-Kisi (PDF):</b> Klik <b>📋 Buat Kisi-Kisi (PDF)</b> untuk menyusun otomatis tabel kisi-kisi resmi 8 kolom (Elemen, Capaian Pembelajaran, Materi, Indikator per nomor soal, Bentuk, Nomor, Bobot LOTS/MOTS/HOTS, dan Skor) lengkap dengan tanda tangan Kepala Sekolah & Guru, lalu pilih <b>Save as PDF</b> pada jendela cetak.</li>
               <li><b>Simpan ke Server:</b> Klik tombol biru <b>💾 Simpan Soal Terpilih ke Server</b> untuk menyimpan butir soal yang tercentang ke Google Sheets.</li>
             </ol>
           </div>
@@ -880,6 +918,19 @@
     let daftarSoalEditor = [];
     let daftarPesertaGlobal = [];
     let barisJadwalDiedit = null;
+
+    // --- HELPER ORIENTASI CETAK ---
+    function aturOrientasiCetak(orientasi) {
+      const styleEl = document.getElementById("style-orientasi-cetak");
+      if (!styleEl) return;
+      if (orientasi === "landscape") {
+        styleEl.innerHTML = "@media print { @page { size: A4 landscape; margin: 10mm 12mm; } }";
+      } else if (orientasi === "portrait") {
+        styleEl.innerHTML = "@media print { @page { size: A4 portrait; margin: 10mm 12mm; } }";
+      } else {
+        styleEl.innerHTML = "";
+      }
+    }
 
     // --- KONTROL MODAL BANTUAN ---
     function bukaModalBantuan() {
@@ -1296,7 +1347,7 @@
 
       const elInfo = document.getElementById("info-jumlah-soal-terpilih");
       if (elInfo) {
-        elInfo.innerHTML = `Dipilih untuk disimpan: <b>${terpilih}</b> dari <b>${total}</b> soal`;
+        elInfo.innerHTML = `Dipilih untuk disimpan / kisi-kisi: <b>${terpilih}</b> dari <b>${total}</b> soal`;
       }
 
       const cbMaster = document.getElementById("cb-pilih-semua-soal");
@@ -1540,10 +1591,260 @@
         const soalBaruDenganCentang = json.soal.map(s => ({ ...s, dipilih: true }));
         daftarSoalEditor = daftarSoalEditor.concat(soalBaruDenganCentang);
         renderEditorSoal();
-        Swal.fire('Berhasil!', `Gemini AI menghasilkan <b>${json.soal.length} soal</b>. Pilih (centang) soal yang diinginkan lalu klik <b>💾 Simpan Soal Terpilih</b>.`, 'success');
+        Swal.fire('Berhasil!', `Gemini AI menghasilkan <b>${json.soal.length} soal</b>. Pilih (centang) soal yang diinginkan lalu klik <b>💾 Simpan Soal Terpilih</b> atau <b>📋 Buat Kisi-Kisi (PDF)</b>.`, 'success');
       } else {
         Swal.fire('Gagal', json.pesan || 'Gagal membuat soal dengan Gemini AI.', 'error');
       }
+    }
+
+    // =====================================================================
+    // GENERATOR & CETAK PDF KISI-KISI PENULISAN SOAL (DARI SOAL TERPILIH)
+    // =====================================================================
+    async function bukaDialogGenerateKisiKisiPDF() {
+      const kodeMapel = document.getElementById("selMapelSoal").value;
+      const m = dataDashboard.mapel.find(x => x.kode === kodeMapel);
+      if (!m) return Swal.fire('Pilih Mapel', 'Pilih mata pelajaran terlebih dahulu.', 'warning');
+
+      const soalTerpilih = daftarSoalEditor
+        .filter(s => s.dipilih !== false)
+        .map((s, idx) => ({
+          no: idx + 1,
+          tipe: String(s.tipe || 'PG').trim().toUpperCase(),
+          tanya: s.tanya || ''
+        }));
+
+      if (soalTerpilih.length === 0) {
+        return Swal.fire('Tidak Ada Soal Dipilih', 'Centang minimal 1 soal pada daftar soal untuk dibuatkan kisi-kisinya.', 'warning');
+      }
+
+      const jmlPG = soalTerpilih.filter(s => s.tipe === 'PG').length;
+      const jmlPGK = soalTerpilih.filter(s => s.tipe === 'PGK').length;
+      const jmlBS = soalTerpilih.filter(s => s.tipe === 'BS').length;
+      const jmlUR = soalTerpilih.filter(s => s.tipe === 'URAIAN').length;
+
+      const { value: metaKisi } = await Swal.fire({
+        title: '📋 Pengaturan Dokumen Kisi-Kisi (PDF)',
+        width: '650px',
+        html: `
+          <div style="text-align:left; font-size:13px;">
+            <div style="background:#eff6ff; border:1px solid #93c5fd; padding:8px 12px; border-radius:8px; margin-bottom:10px; color:#1e3a8a;">
+              Soal terpilih: <b>${soalTerpilih.length} soal</b>
+              (${jmlPG ? jmlPG + ' PG Biasa, ' : ''}${jmlPGK ? jmlPGK + ' PG Kompleks MCMA, ' : ''}${jmlBS ? jmlBS + ' PG Kompleks B/S, ' : ''}${jmlUR ? jmlUR + ' Uraian' : ''})
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+              <div>
+                <label class="lbl">Tahun Pelajaran</label>
+                <input type="text" id="kisiTahun" value="2026/2027">
+              </div>
+              <div>
+                <label class="lbl">Waktu Ujian</label>
+                <input type="text" id="kisiWaktu" value="90 menit">
+              </div>
+              <div>
+                <label class="lbl">Kelas / Program Keahlian</label>
+                <input type="text" id="kisiKelas" value="${escapeHtmlAttr(m.targetKelas || 'XI / Teknik Komputer dan Jaringan')}">
+              </div>
+              <div>
+                <label class="lbl">Tempat & Tanggal Tanda Tangan</label>
+                <input type="text" id="kisiTanggal" value="Purwoasri, Desember 2026">
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:8px;">
+              <div><label class="lbl">Skor PG</label><input type="text" id="kisiSkorPG" value="2"></div>
+              <div><label class="lbl">Skor MCMA</label><input type="text" id="kisiSkorPGK" value="2,5"></div>
+              <div><label class="lbl">Skor B/S</label><input type="text" id="kisiSkorBS" value="3"></div>
+              <div><label class="lbl">Skor Uraian</label><input type="text" id="kisiSkorUR" value="5"></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div>
+                <label class="lbl">Nama Kepala Sekolah</label>
+                <input type="text" id="kisiKepsek" placeholder="Nama Kepala SMKN 1 Purwoasri">
+              </div>
+              <div>
+                <label class="lbl">NIP Kepala Sekolah</label>
+                <input type="text" id="kisiNipKepsek" placeholder="NIP.">
+              </div>
+              <div>
+                <label class="lbl">Nama Guru Mata Pelajaran</label>
+                <input type="text" id="kisiGuru" value="${escapeHtmlAttr(dataDashboard.user?.nama || '')}">
+              </div>
+              <div>
+                <label class="lbl">NIP Guru</label>
+                <input type="text" id="kisiNipGuru" placeholder="NIP.">
+              </div>
+            </div>
+          </div>`,
+        showCancelButton: true,
+        confirmButtonText: '🚀 Generate & Cetak PDF Kisi-Kisi',
+        cancelButtonText: 'Batal',
+        preConfirm: () => ({
+          tahunPelajaran: document.getElementById('kisiTahun').value.trim(),
+          waktu: document.getElementById('kisiWaktu').value.trim(),
+          kelasProgram: document.getElementById('kisiKelas').value.trim(),
+          tanggalTtd: document.getElementById('kisiTanggal').value.trim(),
+          skorPG: document.getElementById('kisiSkorPG').value.trim(),
+          skorPGK: document.getElementById('kisiSkorPGK').value.trim(),
+          skorBS: document.getElementById('kisiSkorBS').value.trim(),
+          skorUraian: document.getElementById('kisiSkorUR').value.trim(),
+          namaKepsek: document.getElementById('kisiKepsek').value.trim(),
+          nipKepsek: document.getElementById('kisiNipKepsek').value.trim(),
+          namaGuru: document.getElementById('kisiGuru').value.trim(),
+          nipGuru: document.getElementById('kisiNipGuru').value.trim()
+        })
+      });
+
+      if (!metaKisi) return;
+
+      Swal.fire({
+        title: 'Menyusun Kisi-Kisi Penulisan Soal...',
+        html: 'AI sedang memetakan Elemen, Capaian Pembelajaran, Materi, dan Indikator tiap nomor soal...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      const json = await panggilGAS({
+        aksi: "PORTAL_GENERATE_KISI_KISI",
+        namaMapel: m.nama,
+        kelasProgram: metaKisi.kelasProgram,
+        daftarSoal: soalTerpilih,
+        skorPG: metaKisi.skorPG,
+        skorPGK: metaKisi.skorPGK,
+        skorBS: metaKisi.skorBS,
+        skorUraian: metaKisi.skorUraian
+      });
+      Swal.close();
+
+      if (json.status !== "success" || !Array.isArray(json.kisiKisi)) {
+        return Swal.fire('Gagal', json.pesan || 'Gagal membuat kisi-kisi. Pastikan aksi PORTAL_GENERATE_KISI_KISI sudah ditambahkan di Code.gs.', 'error');
+      }
+
+      const bagianBentuk = [];
+      if (jmlPG > 0) bagianBentuk.push(`${jmlPG} PG Biasa`);
+      if (jmlPGK > 0) bagianBentuk.push(`${jmlPGK} PG Kompleks MCMA`);
+      if (jmlBS > 0) bagianBentuk.push(`${jmlBS} PG Kompleks Benar/Salah`);
+      if (jmlUR > 0) bagianBentuk.push(`${jmlUR} Uraian`);
+      const teksJumlahSoal = `${soalTerpilih.length} Soal (${bagianBentuk.join(', ')})`;
+
+      const barisTabelHTML = json.kisiKisi.map(row => {
+        const indikatorHTML = Array.isArray(row.indikator)
+          ? row.indikator.map(ind => `<div style="margin-bottom:4px;">${ind}</div>`).join('')
+          : String(row.indikator || '');
+
+        const bentukHTML = Array.isArray(row.rincian_bentuk_nomor)
+          ? row.rincian_bentuk_nomor.map(r => `<div style="margin-bottom:4px;">${r.bentuk}</div>`).join('')
+          : '';
+
+        const nomorHTML = Array.isArray(row.rincian_bentuk_nomor)
+          ? row.rincian_bentuk_nomor.map(r => `<div style="margin-bottom:4px; text-align:center;">${r.nomor}</div>`).join('')
+          : '';
+
+        const bobotHTML = Array.isArray(row.bobot_soal)
+          ? row.bobot_soal.map(b => `<div style="text-align:center;">${b}</div>`).join('')
+          : String(row.bobot_soal || '');
+
+        const skorHTML = Array.isArray(row.skor_soal)
+          ? row.skor_soal.map(s => `<div style="white-space:nowrap;">${s}</div>`).join('')
+          : String(row.skor_soal || '');
+
+        return `
+          <tr>
+            <td><b>${row.elemen || ''}</b></td>
+            <td>${row.capaian_pembelajaran || ''}</td>
+            <td>${row.materi || ''}</td>
+            <td>${indikatorHTML}</td>
+            <td>${bentukHTML}</td>
+            <td style="text-align:center;">${nomorHTML}</td>
+            <td style="text-align:center;">${bobotHTML}</td>
+            <td>${skorHTML}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const areaCetak = document.getElementById("area-cetak-kisi-kisi");
+      areaCetak.innerHTML = `
+        <div class="dokumen-kisi-kisi">
+          <div style="text-align:center; font-weight:bold; font-size:13pt; margin-bottom:12px;">
+            KISI - KISI PENULISAN SOAL<br>
+            TAHUN PELAJARAN ${metaKisi.tahunPelajaran}<br>
+            SMKN 1 PURWOASRI
+          </div>
+
+          <table style="border:none; width:100%; font-size:10.5pt; margin-bottom:8px;">
+            <tr>
+              <td style="border:none; padding:2px 4px; width:195px; background:transparent !important;">Mata Pelajaran</td>
+              <td style="border:none; padding:2px 4px; width:12px; background:transparent !important;">:</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;"><b>${m.nama}</b></td>
+            </tr>
+            <tr>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">Kelas / Program</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">:</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">${metaKisi.kelasProgram}</td>
+            </tr>
+            <tr>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">Waktu</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">:</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">${metaKisi.waktu}</td>
+            </tr>
+            <tr>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">Bentuk Soal &amp; Jml. Soal</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">:</td>
+              <td style="border:none; padding:2px 4px; background:transparent !important;">${teksJumlahSoal}</td>
+            </tr>
+          </table>
+
+          <table class="tabel-kisi-resmi">
+            <thead>
+              <tr>
+                <th style="width:12%;">ELEMEN</th>
+                <th style="width:16%;">CAPAIAN PEMBELAJARAN</th>
+                <th style="width:15%;">MATERI</th>
+                <th style="width:31%;">INDIKATOR</th>
+                <th style="width:10%;">BENTUK SOAL</th>
+                <th style="width:6%;">NOMOR SOAL</th>
+                <th style="width:5%;">BOBOT SOAL</th>
+                <th style="width:5%;">SKOR SOAL</th>
+              </tr>
+              <tr>
+                <th>1</th>
+                <th>2</th>
+                <th>3</th>
+                <th>4</th>
+                <th>5</th>
+                <th>6</th>
+                <th>7</th>
+                <th>8</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${barisTabelHTML}
+            </tbody>
+          </table>
+
+          <table style="border:none; width:100%; margin-top:24px; font-size:10.5pt; break-inside:avoid;">
+            <tr>
+              <td style="border:none; width:55%; vertical-align:top; background:transparent !important;">
+                Mengetahui,<br>
+                Kepala SMKN 1 Purwoasri<br><br><br><br>
+                <b><u>${metaKisi.namaKepsek || '............................................'}</u></b><br>
+                NIP. ${metaKisi.nipKepsek || ''}
+              </td>
+              <td style="border:none; width:45%; vertical-align:top; background:transparent !important;">
+                ${metaKisi.tanggalTtd}<br>
+                Guru Mata Pelajaran<br><br><br><br>
+                <b><u>${metaKisi.namaGuru || '............................................'}</u></b><br>
+                NIP. ${metaKisi.nipGuru || ''}
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+
+      aturOrientasiCetak("landscape");
+      document.body.classList.remove('mode-print-rekap', 'mode-print-kartu-peserta');
+      document.body.classList.add('mode-print-kisi-kisi');
+      window.print();
+      document.body.classList.remove('mode-print-kisi-kisi');
+      aturOrientasiCetak("");
     }
 
     // =====================================================================
@@ -1680,10 +1981,12 @@
 
       areaCetak.innerHTML = `<div class="grid-kartu-peserta-a4">${kartuHTML}</div>`;
 
-      document.body.classList.remove('mode-print-rekap');
+      aturOrientasiCetak("portrait");
+      document.body.classList.remove('mode-print-rekap', 'mode-print-kisi-kisi');
       document.body.classList.add('mode-print-kartu-peserta');
       window.print();
       document.body.classList.remove('mode-print-kartu-peserta');
+      aturOrientasiCetak("");
     }
 
     async function tambahSatuPeserta() {
@@ -1919,10 +2222,12 @@
     }
 
     function cetakRekapNilai() {
-      document.body.classList.remove('mode-print-kartu-peserta');
+      aturOrientasiCetak("landscape");
+      document.body.classList.remove('mode-print-kartu-peserta', 'mode-print-kisi-kisi');
       document.body.classList.add('mode-print-rekap');
       window.print();
       document.body.classList.remove('mode-print-rekap');
+      aturOrientasiCetak("");
     }
 
     // =====================================================================
